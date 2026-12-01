@@ -53,8 +53,40 @@ const Input = {
 
   // Copia el buffer de pulsaciones al inicio de cada frame
   update() {
+    this._pollPad();
     this.pressed = { ...this._pressedBuffer };
     this._pressedBuffer = {};
+  },
+
+  // --- Mando (Gamepad API): palanca izquierda o cruceta = moverse; A = examinar; X/LB/RB = linterna;
+  //     RT/LT/B = correr; Start = pausa. Arriba/abajo del mando navegan los menus. ---
+  padUsed: false,
+  _padOn: {},
+  _padAxisOn: false,
+  _padNav: { up: false, down: false },
+  _pollPad() {
+    const list = (typeof navigator !== "undefined" && navigator.getGamepads) ? Array.from(navigator.getGamepads() || []) : [];
+    const p = list.find((x) => x && x.connected);
+    if (!p) return;
+    const b = (i) => !!(p.buttons[i] && p.buttons[i].pressed);
+    let ax = p.axes[0] || 0, ay = p.axes[1] || 0;
+    if (Math.hypot(ax, ay) < 0.25) { ax = 0; ay = 0; }
+    const dx = (b(15) ? 1 : 0) - (b(14) ? 1 : 0), dy = (b(13) ? 1 : 0) - (b(12) ? 1 : 0);
+    if (dx || dy) { ax = dx; ay = dy; }
+    if (ax || ay) { this.moveX = ax; this.moveY = ay; this._padAxisOn = true; this.padUsed = true; }
+    else if (this._padAxisOn) { this.moveX = 0; this.moveY = 0; this._padAxisOn = false; }
+    const acts = { interact: b(0), flashlight: b(2) || b(4) || b(5), run: b(1) || b(6) || b(7) || b(10), pause: b(9), throw: b(3) };
+    for (const k in acts) {
+      if (acts[k]) this.padUsed = true;
+      if (acts[k] && !this._padOn[k]) this.press(k);
+      else if (!acts[k] && this._padOn[k]) this.release(k);
+      this._padOn[k] = acts[k];
+    }
+    // Navegacion de menus (flanco de subida)
+    const up = b(12) || ay < -0.6, down = b(13) || ay > 0.6;
+    if (up && !this._padNav.up) this._pressedBuffer.navUp = true;
+    if (down && !this._padNav.down) this._pressedBuffer.navDown = true;
+    this._padNav.up = up; this._padNav.down = down;
   },
 
   isDown(action) {
