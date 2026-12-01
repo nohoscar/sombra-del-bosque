@@ -73,6 +73,10 @@ LINEAS = {
     "e_5": (ALEX, "[en voz baja, cansado, en paz] Esa mañana, Tommy salió del bosque. [pausa] El bosque guardó silencio. [pausa larga] [voz quebrada] Y yo... aprendí a no tener miedo."),
     "e_6": (TOMMY, "[infantil, alegre] Papá, mira. Dibujé al señor que me cuida."),
     "e_7": (PAPA, "[voz quebrada, en un susurro] Es un niño... alto. [pausa] Con sudadera verde. [pausa larga] [llorando, sonriendo] Gracias, Alex."),
+    # Susurros del bosque (se copian a public/audio/whisper_N.mp3). Voces mexicanas.
+    "w_1": (CONSEJERA, "[susurrando, siniestra, muy cerca del oído] No deberías estar aquí... [pausa] da la vuelta... [pausa] el bosque ya sabe tu nombre..."),
+    "w_2": (PAPA, "[susurro grave, lento, inquietante] Otro más... [pausa] otro niño que no volverá... [pausa] quédate... quédate con nosotros..."),
+    "w_3": (CONSEJERA, "[susurrando, aterrada, conteniendo el aliento] Lo escuchas... está cerca... [pausa] no te muevas... no respires... [pausa] no mires..."),
     # Alex habla solo durante el juego (frases cortas)
     "b_bat1": (ALEX, "[en voz baja, preocupado] Se me está acabando la pila... [pausa] hay que cuidarla."),
     "b_bat2": (ALEX, "[nervioso, susurrando] La luz está muy débil. No voy a ver nada."),
