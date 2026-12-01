@@ -472,3 +472,15 @@ button:hover {
   .menu-tag { font-size: 13px; margin-bottom: 18px; }
 }
 .menu-foot.menu-warn { margin-top: 8px; color: #6e5a4a; }
+
+/* ---- Beta, puerta de entrada y listas del menu ---- */
+.beta-tag { display: inline-block; margin-left: 8px; padding: 1px 7px; border: 1px solid #b08a4a; color: #d9b36a; font-size: 11px; letter-spacing: 3px; vertical-align: middle; }
+#tap-gate { background: radial-gradient(circle at center, rgba(4, 6, 10, 0.74), rgba(1, 2, 4, 0.94)); cursor: pointer; z-index: 20; }
+#tap-gate.hidden { display: none; }
+.tap-title { font-size: 34px; letter-spacing: 8px; color: #cdd6d0; text-shadow: 0 0 18px rgba(120, 180, 140, 0.4); margin: 0 0 26px; }
+.tap-text { font-size: 18px; letter-spacing: 6px; color: #d9b36a; margin: 0 0 12px; animation: tapPulse 2.2s ease-in-out infinite; }
+.tap-sub { font-size: 12px; letter-spacing: 3px; color: #6e7a74; margin: 0; }
+@keyframes tapPulse { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+.pick-list { flex-direction: column; align-items: flex-start; gap: 6px; max-height: 58vh; overflow-y: auto; }
+.pick-list .diff-btn { min-width: 260px; text-align: left; }
+@media (max-width: 760px) { .tap-title { font-size: 22px; letter-spacing: 5px; } }

@@ -54,6 +54,45 @@ window.addEventListener("load", () => {
   document.querySelectorAll(".panel-back").forEach((b) => b.addEventListener("click", closePanels));
   const backToMenu = () => { closePanels(); show(startScreen); refreshContinue(); Sound.menuStart(); };
 
+  // ---- BETA: capitulos y cinematicas desbloqueados solo para quien abre el juego con #beta ----
+  // (#beta lo activa y queda guardado en este navegador; #beta-off lo quita)
+  try {
+    if (location.hash === "#beta") localStorage.setItem("sombra_beta", "1");
+    if (location.hash === "#beta-off") localStorage.removeItem("sombra_beta");
+  } catch (e) {}
+  const isBeta = (() => { try { return localStorage.getItem("sombra_beta") === "1"; } catch (e) { return false; } })();
+  if (isBeta) document.querySelectorAll(".beta-only").forEach((b) => b.classList.remove("hidden"));
+  const fillList = (id, items) => {
+    const box = $(id);
+    box.innerHTML = "";
+    items.forEach((it) => {
+      const b = document.createElement("button");
+      b.className = "diff-btn";
+      b.textContent = it.label;
+      b.addEventListener("click", it.run);
+      box.appendChild(b);
+    });
+  };
+  const closeAllPanels = () => { ["panel-chapters", "panel-cines"].forEach((p) => hide($(p))); };
+  $("chapters-open").addEventListener("click", () => openPanel("panel-chapters"));
+  $("cines-open").addEventListener("click", () => openPanel("panel-cines"));
+  document.querySelectorAll(".panel-back").forEach((b) => b.addEventListener("click", closeAllPanels));
+  fillList("chapters-list", Array.from({ length: TDLevel.totalNights }, (_, i) => {
+    const info = TDLevel.getInfo(i);
+    return { label: `${info.label}: ${info.name}`, run: () => { closeAllPanels(); hide(startScreen); Sound.menuStop(); game.clearCheckpoint(); showNightIntro(i); } };
+  }));
+  const playCine = (scene) => () => { closeAllPanels(); hide(startScreen); Sound.menuStop(); Cinematic.play(scene, backToMenu); };
+  fillList("cines-list", [
+    { label: "Apertura", run: playCine(Cinematic.OPENING) },
+    ...[1, 2, 3, 4, 5].map((n) => ({ label: `Antes de la Noche ${n}`, run: playCine(Cinematic.INTERLUDES[n]) })),
+    { label: "Final triste", run: playCine(Cinematic.ENDING) },
+    { label: "Muerte", run: playCine(Cinematic.DEATH) },
+  ]);
+
+  // Puerta de entrada: el primer toque despierta el audio y arranca la musica del menu
+  const gate = $("tap-gate");
+  gate.addEventListener("click", () => { hide(gate); });
+
   // Lectura de notas letra por letra
   let typeTimer = null, noteTyping = false, currentText = "";
   const KIND = { diario: "DIARIO", policial: "REPORTE", grabacion: "GRABACION", dibujo: "DIBUJO", cripta: "INSCRIPCION", aviso: "CARTEL" };

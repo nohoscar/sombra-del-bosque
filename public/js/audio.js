@@ -286,6 +286,21 @@ const Sound = {
   // Musica del menu: viento, grillos y la caja de musica de Tommy cada tanto
   menuStart() {
     if (!this.started || this._menuTimer) return;
+    // Loop propio del menu (viento, grillos y la caja de musica de Tommy)
+    try {
+      if (!this._menuEl) {
+        this._menuEl = new Audio("audio/menu.mp3");
+        this._menuEl.loop = true;
+        this._menuEl.addEventListener("error", () => { this._menuEl = null; this._menuFallback(); });
+      }
+      this._menuEl.volume = this.muted ? 0 : 0.8;
+      const p = this._menuEl.play();
+      if (p && p.catch) p.catch(() => this._menuFallback());
+      this._menuTimer = setInterval(() => { if (this._menuEl) this._menuEl.volume = this.muted ? 0 : 0.8; }, 1000);
+    } catch (e) { this._menuFallback(); }
+  },
+  _menuFallback() {
+    if (this._menuTimer) clearInterval(this._menuTimer);
     this.startAmbience();
     this.setMusic("home");
     this.theme();
@@ -293,6 +308,7 @@ const Sound = {
   },
   menuStop() {
     if (this._menuTimer) { clearInterval(this._menuTimer); this._menuTimer = null; }
+    if (this._menuEl) { try { this._menuEl.pause(); } catch (e) {} }
     this.stopAmbience();
   },
   // Chispazo corto de estatica
