@@ -18,3 +18,7 @@ npm-debug.log*
 # Salidas del motor de cinematicas (el video final va en public/video)
 tools/cine/out/
 __pycache__/
+
+# Copia temporal que se sube a Cloudflare (version completa)
+.build/
+.wrangler/

@@ -60,9 +60,11 @@ window.addEventListener("load", () => {
     if (location.hash === "#dueno-sbk7421") localStorage.setItem("sombra_beta", "1");
     if (location.hash === "#dueno-off") localStorage.removeItem("sombra_beta");
   } catch (e) {}
-  const isBeta = (() => { try { return localStorage.getItem("sombra_beta") === "1"; } catch (e) { return false; } })();
+  const FULL = typeof EDITION !== "undefined" && EDITION === "completo";   // edicion completa: todo abierto
+  const isBeta = FULL || (() => { try { return localStorage.getItem("sombra_beta") === "1"; } catch (e) { return false; } })();
   const PUBLIC_EPISODES = 2;   // version publica: Prologo + Noche 1
   if (!isBeta) $("beta-note").classList.remove("hidden");
+  if (FULL) { $("beta-note").textContent = "Version completa en desarrollo"; $("beta-note").classList.remove("hidden"); }
   if (isBeta) document.querySelectorAll(".beta-only").forEach((b) => b.classList.remove("hidden"));
   const fillList = (id, items) => {
     const box = $(id);
@@ -309,4 +311,5 @@ window.addEventListener("load", () => {
     Cinematic.play(Cinematic.titleCard({ label: "NOCHE 2 DE 5", title: "El Campamento", text: TDLevel._defs[2].intro, stamp: STAMPS[2] }), () => {});
   }
 });
+
 
