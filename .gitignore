@@ -14,3 +14,7 @@ desktop.ini
 # Logs y temporales
 *.log
 npm-debug.log*
+
+# Salidas del motor de cinematicas (el video final va en public/video)
+tools/cine/out/
+__pycache__/

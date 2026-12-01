@@ -20,6 +20,7 @@ const MIME = {
   ".json": "application/json; charset=utf-8",
   ".mp3": "audio/mpeg",
   ".wav": "audio/wav",
+  ".mp4": "video/mp4",
   ".png": "image/png",
   ".jpg": "image/jpeg",
   ".svg": "image/svg+xml",
@@ -39,11 +40,20 @@ createServer(async (req, res) => {
     }
     const ext = path.extname(filePath).toLowerCase();
     const body = await readFile(filePath);
-    res.writeHead(200, { "Content-Type": MIME[ext] || "application/octet-stream" });
+    const type = MIME[ext] || "application/octet-stream";
+    // El video necesita rangos de bytes (como en Cloudflare)
+    const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || "");
+    if (m && (m[1] || m[2])) {
+      const start = m[1] ? parseInt(m[1], 10) : Math.max(0, body.length - parseInt(m[2], 10));
+      const end = m[1] && m[2] ? Math.min(parseInt(m[2], 10), body.length - 1) : body.length - 1;
+      res.writeHead(206, { "Content-Type": type, "Accept-Ranges": "bytes", "Content-Length": end - start + 1, "Content-Range": `bytes ${start}-${end}/${body.length}` });
+      return res.end(body.subarray(start, end + 1));
+    }
+    res.writeHead(200, { "Content-Type": type, "Accept-Ranges": "bytes", "Content-Length": body.length });
     res.end(body);
   } catch (e) {
     res.writeHead(500); res.end("Server error");
   }
-}).listen(PORT, () => {
+}).listen(PORT, "127.0.0.1", () => {
   console.log(`Servidor listo en http://localhost:${PORT}`);
 });

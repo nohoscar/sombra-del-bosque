@@ -1,3 +1,35 @@
+// Opciones del jugador (se guardan en el navegador)
+const Settings = {
+  lessFlash: (() => { try { return localStorage.getItem("sombra_menos_destellos") === "1"; } catch (e) { return false; } })(),
+  setLessFlash(v) {
+    this.lessFlash = !!v;
+    try { localStorage.setItem("sombra_menos_destellos", v ? "1" : "0"); } catch (e) {}
+  },
+
+  // Calidad de las cinematicas en video: auto | 576 | 720 | 1080
+  videoQuality: (() => { try { return localStorage.getItem("sombra_video") || "auto"; } catch (e) { return "auto"; } })(),
+  VIDEO_STEPS: ["auto", "576", "720", "1080"],
+  cycleVideoQuality() {
+    const i = this.VIDEO_STEPS.indexOf(this.videoQuality);
+    this.videoQuality = this.VIDEO_STEPS[(i + 1) % this.VIDEO_STEPS.length];
+    try { localStorage.setItem("sombra_video", this.videoQuality); } catch (e) {}
+    return this.videoQuality;
+  },
+  // Calidad real a usar: en "auto" depende del tamaño del canvas en pantalla
+  videoQualityNow() {
+    if (this.videoQuality !== "auto") return this.videoQuality;
+    let h = 576;
+    try {
+      const c = document.getElementById("game");
+      h = (c.getBoundingClientRect().height || 576) * (window.devicePixelRatio || 1);
+    } catch (e) {}
+    // En celular (tactil) el automatico no pasa de 720p: menos datos y menos carga
+    const touch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+    if (touch && h >= 650) return "720";
+    return h >= 900 ? "1080" : h >= 650 ? "720" : "576";
+  },
+};
+
 // Sistema de dificultad. Multiplicadores que afectan al enemigo, la batería y el miedo.
 const Difficulty = {
   current: "normal",
@@ -14,6 +46,7 @@ const Difficulty = {
       fearMul: 0.7,
       genCharges: 3,     // usos de generadores (zonas de luz)
       litDuration: 11,   // segundos que dura encendido
+      blink: 1.8,        // que tan seguido aparece de golpe (mayor = menos seguido)
     },
     normal: {
       label: "NORMAL",
@@ -26,6 +59,7 @@ const Difficulty = {
       fearMul: 1.0,
       genCharges: 2,
       litDuration: 9,
+      blink: 1,
     },
     dificil: {
       label: "DIFICIL",
@@ -38,6 +72,7 @@ const Difficulty = {
       fearMul: 1.3,
       genCharges: 1,
       litDuration: 7,
+      blink: 0.7,
     },
   },
 

@@ -3,7 +3,7 @@
 const TDLevel = {
   TILE: 52,
   current: 0,
-  totalNights: 5,
+  totalNights: 6,   // prologo + 5 noches
 
   // Estado activo
   cols: 48, rows: 30,
@@ -17,6 +17,7 @@ const TDLevel = {
   start: { x: 0, y: 0 },
   slenderConfigs: [],
   ambient: null,
+  props: [],
 
   get worldW() { return this.cols * this.TILE; },
   get worldH() { return this.rows * this.TILE; },
@@ -119,16 +120,87 @@ const TDLevel = {
     }
   },
 
-  getInfo(i) { const d = this._defs[i]; return { num: i + 1, name: d.name, intro: d.intro }; },
+  getInfo(i) {
+    const d = this._defs[i];
+    return { num: i, label: d.label, name: d.name, intro: d.intro, outro: d.outro, button: d.button };
+  },
+
+  // La estacion de guardabosques: edificio con cuartos y pasillo, patio de asfalto, cobertizo y antena.
+  buildEstacion() {
+    const C = 58, R = 36, g = Array.from({ length: R }, () => Array(C).fill("_"));
+    const set = (c, r, ch) => { if (c >= 0 && r >= 0 && c < C && r < R) g[r][c] = ch; };
+    const rect = (c0, r0, c1, r1, ch) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) set(c, r, ch); };
+    const frame = (c0, r0, c1, r1, ch) => { for (let c = c0; c <= c1; c++) { set(c, r0, ch); set(c, r1, ch); } for (let r = r0; r <= r1; r++) { set(c0, r, ch); set(c1, r, ch); } };
+    frame(0, 0, C - 1, R - 1, "T"); frame(1, 1, C - 2, R - 2, "T");
+    // Pinos sueltos en el patio
+    for (const [c, r] of [[8, 5], [9, 5], [8, 6], [48, 5], [49, 5], [50, 6], [4, 12], [5, 12], [52, 14], [52, 15], [10, 31], [11, 31], [46, 31], [47, 31], [47, 32], [22, 3], [34, 3], [22, 32], [38, 32]]) set(c, r, "T");
+    // Edificio principal
+    rect(14, 7, 44, 27, "."); frame(14, 7, 44, 27, "#");
+    for (const c of [17, 23, 29, 35, 41]) set(c, 7, "W");
+    for (const c of [17, 23, 35, 41]) set(c, 27, "W");
+    for (const c of [28, 29, 30]) set(c, 27, ".");                      // entrada
+    for (let c = 15; c <= 43; c++) { set(c, 15, "#"); set(c, 19, "#"); }
+    for (const c of [18, 19, 26, 27, 34, 35, 40, 41]) { set(c, 15, "."); set(c, 19, "."); }
+    for (const c of [22, 30, 37]) for (let r = 8; r <= 14; r++) { set(c, r, "#"); set(c, r + 12, "#"); }
+    for (const r of [16, 17]) { set(44, r, "."); set(14, r, "."); }    // salidas del pasillo al patio
+    // Muebles: archiveros, escritorios, la mesa de radio, un sillon
+    for (const [c, r, ch] of [[15, 8, "F"], [16, 8, "F"], [16, 10, "M"], [17, 10, "M"], [24, 9, "K"], [25, 9, "K"], [26, 9, "K"], [27, 9, "K"], [25, 12, "M"],
+      [32, 13, "O"], [33, 13, "O"], [34, 13, "O"], [33, 9, "M"], [39, 8, "F"], [40, 8, "F"], [41, 8, "F"], [41, 12, "M"],
+      [16, 22, "M"], [17, 22, "M"], [24, 21, "F"], [25, 21, "F"], [32, 24, "K"], [33, 24, "K"], [34, 24, "K"], [35, 24, "K"], [39, 21, "F"], [43, 21, "F"], [43, 22, "F"]]) set(c, r, ch);
+    // Cobertizo del patio izquierdo
+    rect(4, 20, 9, 25, "."); frame(4, 20, 9, 25, "#"); set(9, 23, "."); set(9, 22, ".");
+    set(6, 20, "W");
+    set(4, 30, "S"); set(54, 4, "X");
+    return g.map((row) => row.join(""));
+  },
+
+  // Mapa dibujado a mano (prólogo): cada letra es un tipo de casilla.
+  //  T arbol  , pasto exterior  # pared  W ventana  D puerta  B cama  K barra
+  //  O sillon  M mesa  F refri  . piso  S inicio  X salida
+  _loadLayout(d) {
+    const L = d.layoutFn ? d.layoutFn.call(this) : d.layout;
+    this.rows = L.length; this.cols = L[0].length;
+    this.tileMap = L;
+    this.grid = [];
+    const SOLID = "T,#WDBKOMF";
+    for (let r = 0; r < this.rows; r++) {
+      const row = [];
+      for (let c = 0; c < this.cols; c++) {
+        const ch = L[r][c];
+        row.push(SOLID.includes(ch) ? 1 : 0);
+        if (ch === "S") this.start = this.center(c, r);
+        if (ch === "X") this.exit = { ...this.center(c, r), tile: { c, r } };
+      }
+      this.grid.push(row);
+    }
+    const at = (p) => this.center(p[0], p[1]);
+    this.notes = d.notes.map((n, k) => { const a = n.at || (d.noteAt || [])[k] || [3, 3]; return { ...at(a), tile: { c: a[0], r: a[1] }, collected: false, ...n, at: a }; });
+    this.generators = [];
+    this.batteries = (d.items || []).map((b) => ({ ...at(b.at), taken: false, label: b.label, amount: b.amount ?? 45, id: b.id }));
+    this.slenderConfigs = (d.slenders || []).map((s, k) => {
+      const a = (d.slenderAt || [])[k] || [this.cols - 6, 6];
+      return { x: a[0] * this.TILE + this.TILE / 2, y: a[1] * this.TILE + this.TILE / 2, speed: s.speed, viewDist: s.viewDist, persistence: s.persistence };
+    });
+    this.bushes = new Set();
+    this.props = (d.props || []).map((pr) => ({ ...at(pr.tile), tile: { c: pr.tile[0], r: pr.tile[1] }, kind: pr.kind, lit: false }));
+    this.propTiles = new Set();
+    this.trail = null; this.prints = [];
+    this.water = new Set(); this.bridge = new Set();
+  },
 
   load(i) {
     this.current = i;
     const d = this._defs[i];
-    this.cols = d.cols; this.rows = d.rows;
     this.name = d.name; this.intro = d.intro;
+    this.label = d.label;
+    this.def = d;
+    this.room = null; this.beds = [];
     this.ambient = d.ambient;
+    this.tileMap = null;
+    if (d.layout || d.layoutFn) { this._loadLayout(d); return; }
+    this.cols = d.cols; this.rows = d.rows;
     this._rng = (i + 1) * 7919 + 13;
-    const C = this.cols, R = this.rows;
+    const C = this.cols, R = this.rows, maze = !!d.maze;
 
     // Piso + borde
     this.grid = [];
@@ -138,12 +210,23 @@ const TDLevel = {
       this.grid.push(row);
     }
 
-    this.start = this.center(3, 3);
-    const exitC = C - 4, exitR = R - 4;
+    this.start = this.center(maze ? 2 : 3, maze ? 2 : 3);
+    let exitC = C - 4, exitR = R - 4;
+    if (maze) { exitC = 1 + 3 * (Math.floor((C - 2) / 3) - 1) + 1; exitR = 1 + 3 * (Math.floor((R - 2) / 3) - 1) + 1; }
     this.exit = { ...this.center(exitC, exitR), tile: { c: exitC, r: exitR } };
 
+    // Borde grueso e irregular (el claro queda rodeado de bosque)
+    if (d.border) {
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+        const depth = Math.min(r, c, R - 1 - r, C - 1 - c);
+        if (depth < d.border + ((r * 7 + c * 13) % 3 === 0 ? 1 : 0)) this.grid[r][c] = 1;
+      }
+      this._clearRadius(3, 3, 2); this._clearRadius(exitC, exitR, 2);   // que el inicio y la salida no queden dentro del borde
+    }
+    if (maze) this._genMaze();
+
     // Clústers de árboles/rocas (densidad crece por noche)
-    const clusters = Math.floor(C * R * d.density);
+    const clusters = maze ? 0 : Math.floor(C * R * d.density);
     for (let k = 0; k < clusters; k++) {
       const cc = 2 + Math.floor(this._rand() * (C - 4));
       const cr = 2 + Math.floor(this._rand() * (R - 4));
@@ -156,14 +239,18 @@ const TDLevel = {
         }
     }
 
-    // Notas (5) repartidas
-    const noteFr = [[0.5, 0.12], [0.85, 0.42], [0.15, 0.52], [0.72, 0.78], [0.32, 0.9]];
+    // Notas (5) repartidas; cada noche las acomoda distinto (espejo) para que no se aprendan
+    const base = [[0.5, 0.12], [0.85, 0.42], [0.15, 0.52], [0.72, 0.78], [0.32, 0.9]];
+    const tf = [[0, 0], [1, 0], [0, 0], [0, 1], [1, 1], [0, 0]][i] || [0, 0];
+    const noteFr = d.noteAt || base.map(([x, y]) => [tf[0] ? 1 - x : x, tf[1] ? 1 - y : y]);
     this.notes = d.notes.map((note, k) => {
       const f = noteFr[k % noteFr.length];
-      const c = Math.max(2, Math.min(C - 3, Math.round(C * f[0])));
-      const r = Math.max(2, Math.min(R - 3, Math.round(R * f[1])));
+      const jx = (this._rand() - 0.5) * 0.06, jy = (this._rand() - 0.5) * 0.06;
+      const c0 = Math.max(2, Math.min(C - 3, Math.round(C * (f[0] + (d.props ? 0 : jx)))));
+      const r0 = Math.max(2, Math.min(R - 3, Math.round(R * (f[1] + (d.props ? 0 : jy)))));
+      const { c, r } = maze ? this._snapOpen(c0, r0) : { c: c0, r: r0 };
       this._clearRadius(c, r, 1);
-      return { ...this.center(c, r), tile: { c, r }, collected: false, kind: note.kind, title: note.title, text: note.text };
+      return { ...this.center(c, r), tile: { c, r }, collected: false, kind: note.kind, title: note.title, text: note.text, voice: note.voice, id: note.id };
     });
 
     // Generadores
@@ -183,8 +270,9 @@ const TDLevel = {
     const slFr = [[0.55, 0.5], [0.78, 0.28], [0.3, 0.72], [0.62, 0.85], [0.85, 0.55]];
     this.slenderConfigs = d.slenders.map((s, k) => {
       const f = slFr[k % slFr.length];
+      const sp = this._snapOpen(Math.round(C * f[0]), Math.round(R * f[1]));
       return {
-        x: Math.round(C * f[0]) * this.TILE, y: Math.round(R * f[1]) * this.TILE,
+        x: sp.c * this.TILE + this.TILE / 2, y: sp.r * this.TILE + this.TILE / 2,
         speed: s.speed, viewDist: s.viewDist, persistence: s.persistence,
       };
     });
@@ -192,16 +280,28 @@ const TDLevel = {
     // Baterías (según dificultad)
     this.batteries = this._genBatteries(i);
 
+    // Decorado con historia (fogata, etc.): se limpia alrededor y se garantiza el camino
+    this.props = (d.props || []).map((pr) => {
+      const c0 = Math.max(3, Math.min(C - 4, Math.round(C * pr.at[0])));
+      const r0 = Math.max(3, Math.min(R - 4, Math.round(R * pr.at[1])));
+      const { c, r } = maze ? this._snapOpen(c0, r0) : { c: c0, r: r0 };
+      this._clearRadius(c, r, 2);
+      return { ...this.center(c, r), tile: { c, r }, kind: pr.kind, lit: pr.kind === "fogata" };
+    });
+    if (!maze) this.props.forEach((pr) => this._carve(3, 3, pr.tile.c, pr.tile.r));
+
     // Garantiza acceso
     const st = { c: 3, r: 3 };
-    this.notes.forEach((n) => this._carve(st.c, st.r, n.tile.c, n.tile.r));
-    this.generators.forEach((g) => this._carve(st.c, st.r, g.tile.c, g.tile.r));
-    this._carve(st.c, st.r, exitC, exitR);
+    if (!maze) {
+      this.notes.forEach((n) => this._carve(st.c, st.r, n.tile.c, n.tile.r));
+      this.generators.forEach((g) => this._carve(st.c, st.r, g.tile.c, g.tile.r));
+      this._carve(st.c, st.r, exitC, exitR);
+    }
 
     // Arbustos (escondites) repartidos
     this.bushes = new Set();
     let placed = 0, tries = 0;
-    const target = Math.floor(C * R * 0.03);
+    const target = Math.floor(C * R * (d.bushDensity ?? 0.03));
     while (placed < target && tries++ < 2000) {
       const c = 2 + Math.floor(this._rand() * (C - 4));
       const r = 2 + Math.floor(this._rand() * (R - 4));
@@ -210,18 +310,140 @@ const TDLevel = {
       this.bushes.add(r + "," + c);
       placed++;
     }
+
+    // Rio con un solo puente (Noche 1): cruza todo el mapa; solo se pasa por el puente
+    this.water = new Set(); this.bridge = new Set(); this.riverRow = null;
+    if (d.river) {
+      const avoid = new Set([3, this.exit.tile.r, ...this.notes.map((n) => n.tile.r), ...this.props.map((p) => p.tile.r)]);
+      let r0 = Math.round(R * 0.5);
+      for (let dr = 0; dr < R / 3; dr++) {
+        const ok = (r) => ![r - 1, r, r + 1, r + 2].some((x) => avoid.has(x));
+        if (ok(r0 + dr)) { r0 += dr; break; }
+        if (ok(r0 - dr)) { r0 -= dr; break; }
+      }
+      const bc = Math.round(C * d.river.bridge);
+      for (let c = 1; c < C - 1; c++)
+        for (const r of [r0, r0 + 1]) {
+          if (Math.abs(c - bc) <= 1) { this.grid[r][c] = 0; this.bridge.add(r + "," + c); }
+          else { this.grid[r][c] = 1; this.water.add(r + "," + c); this.bushes.delete(r + "," + c); }
+        }
+      // Caminos al puente desde cada lado, sin cruzar el agua
+      this._clearRadius(bc, r0 - 1, 1); this._clearRadius(bc, r0 + 2, 1);
+      const up = [{ c: 3, r: 3 }, ...this.notes.map((n) => n.tile), ...this.props.map((p) => p.tile), ...this.batteries.map((b) => this.tileAtPx(b.x, b.y))];
+      for (const t of [...up, this.exit.tile]) {
+        if (t.r < r0) this._carve(bc, r0 - 1, t.c, t.r);
+        else if (t.r > r0 + 1) this._carve(bc, r0 + 2, t.c, t.r);
+      }
+      for (const k of this.water) { const [r, c] = k.split(",").map(Number); this.grid[r][c] = 1; }
+      for (const k of this.bridge) { const [r, c] = k.split(",").map(Number); this.grid[r][c] = 0; }
+      for (const b of this.batteries) {
+        const bt = this.tileAtPx(b.x, b.y);
+        if (this.water.has(bt.r + "," + bt.c)) { const p = this.center(bc + 2, r0 - 1); b.x = p.x; b.y = p.y; this.grid[r0 - 1][bc + 2] = 0; }
+      }
+      this.riverRow = r0;
+    }
+
+    // Cabanas: se levantan al final para que ningun camino las atraviese.
+    // Ocupan 3x2 casillas; se revisan desde la puerta (abajo al centro).
+    this.propTiles = new Set();
+    for (const pr of this.props) {
+      if (pr.kind !== "cabana") continue;
+      const { c, r } = pr.tile;
+      this._clearRadius(c, r, 2);
+      for (let dr = -1; dr <= 0; dr++)
+        for (let dc = -1; dc <= 1; dc++) {
+          this.grid[r + dr][c + dc] = 1;
+          this.propTiles.add((r + dr) + "," + (c + dc));
+          this.bushes.delete((r + dr) + "," + (c + dc));
+        }
+      pr.door = this.center(c, r + 1);
+      pr.checked = false;
+      // Si una bateria quedo dentro, sale a la puerta
+      for (const b of this.batteries) {
+        const bt = this.tileAtPx(b.x, b.y);
+        if (this.propTiles.has(bt.r + "," + bt.c)) { b.x = pr.door.x + 30; b.y = pr.door.y; }
+      }
+    }
+
+    // Rastro de huellas: de la salida del jugador, por cada nota en orden, hasta la salida
+    this.trail = null; this.prints = [];
+    if (d.trail) {
+      const baliza = this.props.find((p) => p.kind === "baliza");
+      const stops = [{ c: 3, r: 3 }, ...this.notes.map((n) => n.tile), ...(baliza ? [baliza.tile] : []), this.exit.tile];
+      const pts = [this.center(3, 3)];
+      this.trailFinal = Infinity;   // desde aqui, el rastro solo se ve con la baliza prendida
+      for (let k = 0; k < stops.length - 1; k++) {
+        if (baliza && k === stops.length - 2) this.trailFinal = pts.length;
+        const seg = this.findPath(stops[k].c, stops[k].r, stops[k + 1].c, stops[k + 1].r);
+        if (seg) pts.push(...seg);
+      }
+      this.trail = pts;
+      // Huellas cada 30 px: las de Tommy (chicas, alternadas) y cada tanto una enorme
+      let carry = 0, side = 1, n = 0;
+      for (let k = 1; k < pts.length; k++) {
+        const a = pts[k - 1], b = pts[k], len = Math.hypot(b.x - a.x, b.y - a.y);
+        const ang = Math.atan2(b.y - a.y, b.x - a.x);
+        const fin = k > this.trailFinal;
+        let s = 30 - carry;
+        for (; s <= len; s += 30) {
+          const x = a.x + Math.cos(ang) * s, y = a.y + Math.sin(ang) * s;
+          side = -side; n++;
+          this.prints.push({ x: x - Math.sin(ang) * 6 * side, y: y + Math.cos(ang) * 6 * side, ang, big: false, fin });
+          if (n % 5 === 0) this.prints.push({ x: x + Math.sin(ang) * 16, y: y - Math.cos(ang) * 16, ang, big: true, fin });
+        }
+        carry = len - (s - 30);
+      }
+    }
+  },
+
+  // Casilla libre mas cercana (para colocar cosas dentro del laberinto o fuera de arboles)
+  _snapOpen(c, r) {
+    for (let rad = 0; rad <= 14; rad++)
+      for (let dr = -rad; dr <= rad; dr++)
+        for (let dc = -rad; dc <= rad; dc++) {
+          if (Math.max(Math.abs(dr), Math.abs(dc)) !== rad) continue;
+          const nc = c + dc, nr = r + dr;
+          if (nc > 0 && nr > 0 && nc < this.cols - 1 && nr < this.rows - 1 && this.grid[nr][nc] === 0) return { c: nc, r: nr };
+        }
+    return { c, r };
+  },
+
+  // Laberinto de raices: pasillos de 2 casillas, con algunas vueltas para poder esquivar
+  _genMaze() {
+    const C = this.cols, R = this.rows, ci = Math.floor((C - 2) / 3), cj = Math.floor((R - 2) / 3);
+    for (let r = 1; r < R - 1; r++) for (let c = 1; c < C - 1; c++) this.grid[r][c] = 1;
+    const openCell = (i, j) => { for (let dr = 0; dr < 2; dr++) for (let dc = 0; dc < 2; dc++) this.grid[1 + 3 * j + dr][1 + 3 * i + dc] = 0; };
+    const openWall = (i, j, i2, j2) => {
+      if (i2 !== i) { const c = 3 + 3 * Math.min(i, i2); for (let dr = 0; dr < 2; dr++) this.grid[1 + 3 * j + dr][c] = 0; }
+      else { const r = 3 + 3 * Math.min(j, j2); for (let dc = 0; dc < 2; dc++) this.grid[r][1 + 3 * i + dc] = 0; }
+    };
+    const seen = Array.from({ length: cj }, () => Array(ci).fill(false));
+    const stack = [[0, 0]]; seen[0][0] = true; openCell(0, 0);
+    while (stack.length) {
+      const [i, j] = stack[stack.length - 1];
+      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [i + a, j + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < ci && b < cj && !seen[b][a]);
+      if (!nb.length) { stack.pop(); continue; }
+      const [a, b] = nb[Math.floor(this._rand() * nb.length)];
+      seen[b][a] = true; openCell(a, b); openWall(i, j, a, b); stack.push([a, b]);
+    }
+    // Vueltas extra: abre ~18% de las paredes que quedan
+    for (let k = 0; k < ci * cj * 0.18; k++) {
+      const i = Math.floor(this._rand() * (ci - 1)), j = Math.floor(this._rand() * (cj - 1));
+      if (this._rand() < 0.5) openWall(i, j, i + 1, j); else openWall(i, j, i, j + 1);
+    }
   },
 
   _genBatteries(night) {
-    let count = night <= 1 ? 3 : 2;
+    let count = night <= 2 ? 3 : 2;
     if (typeof Difficulty !== "undefined") count += Difficulty.get().batteryBonus;
     count = Math.max(0, count);
     const fr = [[0.35, 0.7], [0.7, 0.25], [0.2, 0.35], [0.6, 0.6]];
     const list = [];
     for (let k = 0; k < count; k++) {
       const f = fr[k % fr.length];
-      const c = Math.max(2, Math.min(this.cols - 3, Math.round(this.cols * f[0])));
-      const r = Math.max(2, Math.min(this.rows - 3, Math.round(this.rows * f[1])));
+      const c0 = Math.max(2, Math.min(this.cols - 3, Math.round(this.cols * f[0])));
+      const r0 = Math.max(2, Math.min(this.rows - 3, Math.round(this.rows * f[1])));
+      const { c, r } = this.def && this.def.maze ? this._snapOpen(c0, r0) : { c: c0, r: r0 };
       this._clearRadius(c, r, 0);
       list.push({ ...this.center(c, r), taken: false });
     }
@@ -233,34 +455,142 @@ const TDLevel = {
     return { ok: pagesLeft === 0, pagesLeft };
   },
 
-  // ================= LAS 5 NOCHES =================
+  // ================= CUARTOS (interior de las cabanas) =================
+  // Guarda el bosque al entrar y lo devuelve igual al salir.
+  _SNAP: ["cols", "rows", "grid", "tileMap", "notes", "generators", "batteries", "exit", "start", "slenderConfigs",
+    "bushes", "props", "propTiles", "trail", "prints", "ambient", "water", "bridge"],
+  snapshot() { const s = {}; for (const k of this._SNAP) s[k] = this[k]; return s; },
+  restore(s) { for (const k of this._SNAP) this[k] = s[k]; this.room = null; this.beds = []; },
+
+  ROOM: {
+    ambient: { tint: "rgba(30,30,50,0.08)", dark: 0.8 },
+    layout: [
+      "###########",
+      "#B..B..B..#",
+      "#B..B..B..#",
+      "#.........#",
+      "#.........#",
+      "#....S....#",
+      "#.........#",
+      "#####X#####",
+    ],
+  },
+  // La ultima: solo dos literas... y la marca de donde estaba la tercera
+  ROOM_LAST: {
+    ambient: { tint: "rgba(40,20,30,0.1)", dark: 0.84 },
+    layout: [
+      "###########",
+      "#B..B..e..#",
+      "#B..B..e..#",
+      "#.........#",
+      "#.........#",
+      "#....S....#",
+      "#.........#",
+      "#####X#####",
+    ],
+  },
+
+  loadRoom(room) {
+    this._loadLayout({ layout: room.layout, notes: [], items: [] });
+    this.ambient = room.ambient;
+    this.room = room;
+    this.beds = [];
+    const L = room.layout;
+    for (let r = 1; r < L.length; r++)
+      for (let c = 0; c < L[r].length; c++)
+        if (L[r][c] === "B" && L[r - 1][c] !== "B") {
+          // Se cuenta parado frente a la litera (abajo)
+          this.beds.push({ ...this.center(c, r + 2), counted: false });
+        }
+  },
+
+  // ================= MODO HISTORIA: PRÓLOGO + 5 NOCHES =================
+  totalChapters: 6,
   _defs: [
     {
-      name: "El Sendero", cols: 44, rows: 28, density: 0.045, gens: 2,
+      label: "PROLOGO", name: "La Casa", button: "ENTRAR", goal: "Busca a Tommy en la casa",
+      intro: "Martes, 11:48 p.m.\nPapa tiene turno doble en el aserradero.\nTommy deberia estar dormido.",
+      outro: "La puerta trasera estaba abierta.\nEn el lodo, unas huellas pequenas se pierden entre los pinos.\nJunto a ellas, otras. Mucho mas largas.",
+      hud: { story: true },
+      startBattery: 0,
+      ambient: { tint: "rgba(30,40,80,0.06)", dark: 0.5 },
+      layout: [
+        "TTTTTTTTTTTTTTTTTTTTTTTT",
+        "T,,,,,,,,,,,,,,,,,,,,,,T",
+        "T,,,,,,,,,,,,,,,,,,,,,,T",
+        "T###WW#####WW######WW##T",
+        "T#BB.....#M...BB#.....#T",
+        "T#BB.....#....BB#.....#T",
+        "T#.......#......#.....#T",
+        "T####.######.#####.####T",
+        "T#....................#T",
+        "T#....................#T",
+        "T####.##########.######T",
+        "T#KKK....#OOO.........#T",
+        "T#.......#........S...#T",
+        "T#F......#..MM.X......#T",
+        "T##############D#######T",
+        "TTTTTTTTTTTTTTTTTTTTTTTT",
+      ],
+      items: [{ id: "linterna", at: [4, 12], label: "La linterna de papa", amount: 100 }],
+      notes: [
+        { id: "contestadora", at: [21, 11], kind: "grabacion", voice: "pr_contestadora",
+          title: "CONTESTADORA - 1 mensaje nuevo",
+          text: "'Alex, soy papa. Me toca doble turno, llego en la manana.\nCuida a tu hermano.\nY... cierra la ventana de su cuarto, si? Aunque haga calor.\nPor favor.'" },
+        { id: "dibujo", at: [5, 5], kind: "dibujo", voice: "pr_dibujo",
+          title: "DIBUJO DE TOMMY (crayon)",
+          text: "Tommy, en el bosque, de la mano de un senor muy alto.\nEl senor no tiene cara.\nAbajo, con letra chueca:\n'mi amigo dice que el tio Daniel me espera'." },
+        { id: "caja", at: [11, 6], kind: "policial", voice: "pr_caja",
+          title: "LA CAJA DE PAPA (la que nunca abre)",
+          text: "Un recorte de periodico, amarillo:\n'WILLOW CREEK, 1971. Nino de 9 anos desaparece en el bosque.\nSu hermano mayor, de 12, fue el unico testigo.'\nEl nino se llamaba Daniel. Tenia nuestro apellido." },
+      ],
+    },
+    {
+      label: "NOCHE 1", name: "El Sendero", goal: "Sigue las huellas de Tommy", trail: true,
+      intro: "Las huellas de Tommy siguen el viejo sendero del parque.\nJunto a ellas, otras: descalzas, enormes, a tres metros una de otra.",
+      outro: "Al final del sendero, entre la niebla, una luz vieja parpadea.\nAlguien, hace mucho, tambien llego hasta aqui.",
       ambient: { tint: "rgba(40,60,90,0.05)", dark: 0.60 },
+      dormant: true,
+      outroVoice: "n1_tommy",
+      cols: 44, rows: 28, density: 0.045, gens: 0, scene: "sendero",
+      river: { bridge: 0.6 },
+      props: [{ kind: "baliza", at: [0.74, 0.7] }],
       slenders: [{ speed: 100, viewDist: 300, persistence: 0.55 }],
       notes: [
         { kind: "aviso", title: "AVISO DEL PARQUE (tachado)", text: "PROHIBIDO EL PASO PASADO EL ANOCHECER.\n\n[grabado con navaja]: 'no sirve. el no usa el sendero.'" },
+        { kind: "diario", title: "ALEX", voice: "n1_huellas", text: "Las huellas de Tommy van junto a otras, mas grandes.\nPasos de tres metros. Ningun hombre camina asi.\nY cada tanto... dejan de tocar el suelo." },
         { kind: "policial", title: "REPORTE 041-A / Willow Creek", text: "Menor: T., 9 anos. Visto por ultima vez en el km 3.\nHallado: una gorra, colgada a 2 metros.\nHuella acompanante: descalza, 47 cm. [sic]" },
-        { kind: "diario", title: "ALEX", text: "Las huellas de Tommy van junto a otras, mas grandes.\nPasos de tres metros. Ningun hombre camina asi.\nCada tanto, dejan de tocar el suelo." },
-        { kind: "grabacion", title: "GRABACION 01 (dictafono danado)", text: "'...dia catorce de busqueda... ///\n...nunca hay cuerpos, jamas hay ///\n...los perros no ladran, se sientan y miran ///\n[estatica larga]" },
-        { kind: "diario", title: "ALEX", text: "La baliza del sendero esta apagada.\nSi la enciendo vere el camino.\nPero el tambien me vera a mi.\nUna sola noche. Puedo con una noche." },
+        { kind: "grabacion", title: "DICTAFONO (guardabosques Miller)", voice: "n1_miller", text: "'...dia catorce de busqueda... ///\nnunca hay cuerpos. Nunca. ///\nlos perros no ladran... se sientan... y miran hacia arriba ///\n[estatica larga]'" },
+        { kind: "diario", title: "ALEX", voice: "n1_baliza", text: "La baliza del sendero esta apagada.\nSi la enciendo, vere el camino.\nPero el tambien me vera a mi.\nAguanta, Tommy." },
       ],
     },
     {
-      name: "El Campamento", cols: 52, rows: 32, density: 0.05, gens: 3,
+      label: "NOCHE 2", intro: "El sendero muere en un campamento de verano cerrado hace anos.\nAlguien dejo encendida la fogata.", name: "El Campamento", cols: 52, rows: 32, density: 0.05, gens: 0, scene: "campamento",
+      outro: "La fogata se apago sola.\nEn el humo, por un segundo, vi a doce ninos.\nUno traia la gorra de Tommy.",
+      outroVoice: "n2_final",
       ambient: { tint: "rgba(50,50,80,0.07)", dark: 0.62 },
+      goal: "Revisa las 4 cabanas y junta las notas",
+      props: [{ kind: "fogata", at: [0.5, 0.5] }, { kind: "cabana", at: [0.25, 0.22] }, { kind: "cabana", at: [0.75, 0.18] },
+              { kind: "cabana", at: [0.1, 0.75] }, { kind: "cabana", at: [0.55, 0.82] }],
       slenders: [{ speed: 108, viewDist: 320, persistence: 0.72 }],
       notes: [
-        { kind: "aviso", title: "CAMPAMENTO WILLOW - CERRADO 2004", text: "'Por la seguridad de nuestros campistas,\nel campamento no reabrira.'\n\n[a mano]: 'mentira. lo cerraron por los que faltan.'" },
-        { kind: "diario", title: "BITACORA - Consejera R., 1998", text: "Noche 6. Los ninos dibujan al 'hombre flaco' de los pinos.\nLes dije que no existe.\nHoy conte las literas. Falta una.\nNadie recuerda a quien pertenecia." },
+        { kind: "aviso", title: "CAMPAMENTO WILLOW - CERRADO 1989", text: "'Por la seguridad de nuestros campistas,\nel campamento no reabrira.'\n\n[a mano]: 'mentira. lo cerraron por los que faltan.'" },
+        { id: "bitacora", kind: "diario", voice: "n2_bitacora", title: "BITACORA - Consejera R., 1987", text: "Noche 6. Los ninos dibujan al 'hombre flaco' de los pinos.\nLes dije que no existe.\nHoy conte las literas. Falta una.\nY nadie recuerda de quien era." },
         { kind: "grabacion", title: "CINTA DE FOGATA (danada)", text: "'...canten mas fuerte, ninos... ///\n...si lo ven, no lo miren a la ///\n[risas de ninos] ///\n[silencio muy largo]" },
         { kind: "policial", title: "ANEXO FORENSE - 1985", text: "Tronco con 34 nombres tallados.\nCaligrafias infantiles distintas.\nUltima talla, reciente, sin herramienta: 'TOMMY'." },
-        { kind: "dibujo", title: "DIBUJO INFANTIL (sin firma)", text: "Ninos en circulo. En el centro, una figura sin cara.\nEn las esquinas: 1971 . 1985 . 1998 . 2004.\nLa figura es identica en todas.\nAbajo: 'el nos cuida ahora'." },
+        { id: "dibujo", kind: "dibujo", voice: "n2_dibujo", title: "DIBUJO INFANTIL (sin firma)", text: "Ninos en circulo. En el centro, una figura sin cara.\nEn las esquinas: 1953 . 1971 . 1985 . 1998.\nLa figura es identica en todas.\nAbajo: 'el nos cuida ahora'." },
       ],
     },
     {
-      name: "La Estacion", cols: 58, rows: 36, density: 0.055, gens: 3,
+      label: "NOCHE 3", intro: "La vieja estacion de guardabosques.\nLa radio esta muda desde hace anos. Esta noche, no.", name: "La Estacion", layoutFn() { return this.buildEstacion(); }, dormant: true, exitSprite: true,
+      theme: { yard: ["#24282e", "#272b32"], floor: ["#3d4147", "#393d43"], wallFace: "#2a2e34", wallTop: "#4d545d", glass: "#28402f" },
+      props: [
+        { kind: "fusible", tile: [42, 10] }, { kind: "fusible", tile: [16, 25] }, { kind: "fusible", tile: [6, 23] },
+        { kind: "caja", tile: [40, 23] }, { kind: "antena", tile: [50, 27] },
+      ],
+      noteAt: [[18, 12], [26, 12], [33, 11], [26, 24], [6, 21]],
+      items: [{ at: [20, 17] }, { at: [36, 17] }, { at: [30, 31] }],
+      slenderAt: [[30, 17], [47, 11]],
       ambient: { tint: "rgba(60,45,70,0.09)", dark: 0.64 },
       slenders: [
         { speed: 112, viewDist: 330, persistence: 0.88 },
@@ -275,7 +605,13 @@ const TDLevel = {
       ],
     },
     {
-      name: "El Claro", cols: 64, rows: 40, density: 0.06, gens: 4,
+      label: "NOCHE 4", intro: "Un claro con circulos de piedra.\nEn cada piedra, un nombre. En la ultima, el de Tommy.", name: "El Claro", cols: 64, rows: 40, density: 0.004, gens: 0, dormant: true, border: 3, bushDensity: 0.004, treeStyle: "muerto",
+      terrain: { a: "#2b2c2a", b: "#2f302d", crack: "rgba(0,0,0,0.28)" }, rings: true,
+      props: [
+        { kind: "piedra", at: [0.5, 0.26] }, { kind: "piedra", at: [0.72, 0.38] }, { kind: "piedra", at: [0.72, 0.66] },
+        { kind: "piedra", at: [0.5, 0.8] }, { kind: "piedra", at: [0.28, 0.66] }, { kind: "piedra", at: [0.28, 0.38] },
+        { kind: "piedra_tommy", at: [0.5, 0.52] },
+      ],
       ambient: { tint: "rgba(80,35,45,0.11)", dark: 0.66 },
       slenders: [
         { speed: 118, viewDist: 345, persistence: 1.0 },
@@ -290,7 +626,9 @@ const TDLevel = {
       ],
     },
     {
-      name: "El Corazon", cols: 72, rows: 44, density: 0.065, gens: 4,
+      label: "NOCHE 5", intro: "El corazon del bosque.\nFalta poco para el amanecer. La puerta solo se abre una vez.", name: "El Corazon", cols: 72, rows: 44, density: 0, gens: 0, maze: true, bushDensity: 0.004, treeStyle: "carbon",
+      terrain: { a: "#1a1212", b: "#1e1514", crack: "rgba(0,0,0,0.4)" }, lava: true,
+      props: [{ kind: "brasero", at: [0.3, 0.3] }, { kind: "brasero", at: [0.62, 0.52] }, { kind: "brasero", at: [0.34, 0.78] }],
       ambient: { tint: "rgba(90,20,25,0.14)", dark: 0.68 },
       slenders: [
         { speed: 126, viewDist: 360, persistence: 1.2 },
@@ -308,9 +646,10 @@ const TDLevel = {
   ],
 
   finalText:
-    "Cruzaste la puerta justo cuando el sol asomo entre los arboles.\n" +
-    "Por primera vez en anos, el bosque quedo en silencio.\n\n" +
-    "Junto a ti, la sombra de un nino sonrio...\n" +
-    "y se deshizo en la luz de la manana.\n\n" +
-    "Tommy es libre. El ciclo se rompio.\n\nFIN",
+    "La puerta se abre una sola vez, y solo para uno.\n" +
+    "Alex se quedo en el lugar de Tommy.\n\n" +
+    "Tommy volvio a casa. Alex nunca tuvo miedo.\n" +
+    "Y alla, entre los pinos, una luz sigue cuidando.\n\nFIN",
 };
+
+
