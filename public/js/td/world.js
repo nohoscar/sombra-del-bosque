@@ -68,18 +68,23 @@ Object.assign(Sound, {
     og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(vol * 0.4, t + 0.2); og.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(og); og.connect(this.master); o.start(t); o.stop(t + dur + 0.1);
   },
-  // Lluvia continua (0 = apagada)
-  setRain(level) {
+  // Lluvia continua (0 = apagada). `muffle` 0..1: bajo techo se oye apagada y grave.
+  setRain(level, muffle = 0) {
     if (!this.started) return;
+    const c = this.ctx;
     if (!this._rain) {
-      const c = this.ctx, s = c.createBufferSource(); s.buffer = this._noiseBuf; s.loop = true;
-      const hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 1300;
-      const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 7500;
+      const s = c.createBufferSource(); s.buffer = this._noiseBuf; s.loop = true; s.playbackRate.value = 0.7;
+      const hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 380;
+      const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 4200; lp.Q.value = 0.4;
       const g = c.createGain(); g.gain.value = 0;
-      s.connect(hp); hp.connect(lp); lp.connect(g); g.connect(this.master); s.start();
-      this._rain = { s, g };
+      // Rachas suaves: la lluvia sube y baja, no es un silbido fijo
+      const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 0.13; lg.gain.value = 0.25;
+      const mod = c.createGain(); mod.gain.value = 1; lfo.connect(lg); lg.connect(mod.gain);
+      s.connect(hp); hp.connect(lp); lp.connect(mod); mod.connect(g); g.connect(this.master); s.start(); lfo.start();
+      this._rain = { s, g, lp };
     }
-    this._rain.g.gain.setTargetAtTime(level * 0.15, this.ctx.currentTime, 0.9);
+    this._rain.g.gain.setTargetAtTime(level * 0.085, c.currentTime, 0.9);
+    this._rain.lp.frequency.setTargetAtTime(4200 - muffle * 3000, c.currentTime, 0.6);
   },
   // Chasquido de fuego
   crackle(pan = 0, vol = 0.5) {
@@ -220,7 +225,7 @@ const TDWorld = {
     TDBark.reset();
     if (i === 3) TDBark.later("rain", 16);
     const p = this.prof;
-    Sound.setRain(p && p.rain ? p.rain : 0);
+    Sound.setRain(p && p.rain ? p.rain : 0, p && p.inside ? 1 : 0);
     if (!p) return;
     const W = g.W, H = g.H, rnd = Math.random;
     if (p.rain && !p.inside) for (let k = 0; k < 110; k++) this.drops.push({ x: rnd() * W, y: rnd() * H, v: 620 + rnd() * 260, l: 10 + rnd() * 12 });
@@ -261,7 +266,7 @@ const TDWorld = {
     }
     this.inside = (this.inside || 0) + ((under ? 1 : 0) - (this.inside || 0)) * Math.min(1, dt * 3);
     if (p && p.rain && Math.abs(this.inside - (this._rainIn ?? -1)) > 0.02) {
-      this._rainIn = this.inside; Sound.setRain(p.rain * (1 - 0.88 * this.inside));
+      this._rainIn = this.inside; Sound.setRain(p.rain * (1 - 0.8 * this.inside), p.inside ? 1 : this.inside);
     }
     // Zonas de luz: nada del bosque entra donde hay fuego o luz encendida
     for (const pr of TDLevel.props) {
@@ -630,6 +635,7 @@ Object.assign(TDWorld, {
 // Al parar el ambiente de la noche, tambien para la lluvia
 const _stopAmb = Sound.stopAmbience;
 Sound.stopAmbience = function () { _stopAmb.apply(this, arguments); TDWorld.stop(); };
+
 
 
 
