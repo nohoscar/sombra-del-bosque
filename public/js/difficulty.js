@@ -23,6 +23,9 @@ const Settings = {
       const c = document.getElementById("game");
       h = (c.getBoundingClientRect().height || 576) * (window.devicePixelRatio || 1);
     } catch (e) {}
+    // En celular (tactil) el automatico no pasa de 720p: menos datos y menos carga
+    const touch = ("ontouchstart" in window) || navigator.maxTouchPoints > 0;
+    if (touch && h >= 650) return "720";
     return h >= 900 ? "1080" : h >= 650 ? "720" : "576";
   },
 };
