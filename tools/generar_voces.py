@@ -77,6 +77,16 @@ LINEAS = {
     "w_1": (CONSEJERA, "[susurrando, siniestra, muy cerca del oído] No deberías estar aquí... [pausa] da la vuelta... [pausa] el bosque ya sabe tu nombre..."),
     "w_2": (PAPA, "[susurro grave, lento, inquietante] Otro más... [pausa] otro niño que no volverá... [pausa] quédate... quédate con nosotros..."),
     "w_3": (CONSEJERA, "[susurrando, aterrada, conteniendo el aliento] Lo escuchas... está cerca... [pausa] no te muevas... no respires... [pausa] no mires..."),
+    # La Llorona y Jeff the Killer
+    "ll_1": (CONSEJERA, "[llanto desgarrador, lejano, eco] ¡Aaay, mis hijos! [pausa] ¿Dónde están mis hijos?"),
+    "ll_2": (CONSEJERA, "[lamento largo y quebrado] ¡Aaaay, mis hijooos!"),
+    "ll_3": (CONSEJERA, "[grito aterrador, desgarrado] ¡AAAAAAAY!"),
+    "j_1": (TOMMY, "[susurro siniestro, sonriendo] Duérmete... [pausa] [risita baja] jeje... duérmete, Alex."),
+    "j_2": (TOMMY, "[risa histérica, enloquecida] ¡Jajajajaja! [pausa] ¡Jajajaja!"),
+    "j_3": (TOMMY, "[grito furioso, enloquecido] ¡Duérmeteeee!"),
+    "b_llorona": (ALEX, "[susurrando, aterrado] Ese llanto... [pausa] no la mires. Quédate quieto."),
+    "b_jeff": (ALEX, "[asustado, jadeando] ¿Quién es ese...? [pausa] ¡Está sonriendo!"),
+    "b_jeffgone": (ALEX, "[jadeando, temblando] Se fue... [pausa] riéndose."),
     # Alex habla solo durante el juego (frases cortas)
     "b_bat1": (ALEX, "[en voz baja, preocupado] Se me está acabando la pila... [pausa] hay que cuidarla."),
     "b_bat2": (ALEX, "[nervioso, susurrando] La luz está muy débil. No voy a ver nada."),

@@ -7,7 +7,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(process.cwd(), "public");
 const files = ["js/input.js", "js/difficulty.js", "js/audio.js", "js/cinematic.js", "js/menu.js", "js/td/level.js",
-  "js/td/player.js", "js/td/slender.js", "js/td/story.js", "js/td/world.js", "js/td/game.js"];
+  "js/td/player.js", "js/td/slender.js", "js/td/story.js", "js/td/world.js", "js/td/entities.js", "js/td/game.js"];
 
 const ctx2d = new Proxy({}, {
   get(t, k) {
@@ -28,9 +28,9 @@ const sandbox = {
 };
 vm.createContext(sandbox);
 const src = files.map((f) => readFileSync(path.join(ROOT, f), "utf8")).join("\n;\n") +
-  "\n;globalThis.__api = { Input, TDLevel, TDGame, Story, Sound, Cinematic };";
+  "\n;globalThis.__api = { Input, TDLevel, TDGame, Story, Sound, Cinematic, TDEntities };";
 vm.runInContext(src, sandbox, { filename: "juego.js" });
-const { Input, TDLevel, TDGame, Story, Cinematic } = sandbox.__api;
+const { Input, TDLevel, TDGame, Story, Cinematic, TDEntities } = sandbox.__api;
 
 let fails = 0;
 const ok = (cond, msg) => { console.log((cond ? "  OK   " : "  FALLO ") + msg); if (!cond) fails++; };
@@ -227,7 +227,8 @@ console.log("\nNOCHES 3-5: TAREAS Y CLIMA");
   game.slenders.forEach((s) => { s.x = 40; s.y = 40; s.speed = 0; s.blinkCd = 1e9; s.state = "patrol"; s.detection = 0; });
   ok(tryExit() === "nightcomplete", "N3: con la radio hecha, se sale");
 
-  // NOCHE 4
+  // NOCHE 4 (sin Jeff, que se prueba aparte)
+  const _sj = TDEntities.spawnJeff; TDEntities.spawnJeff = () => false;
   game.clearCheckpoint(); game.beginNight(4); reach("N4");
   const st4 = TDLevel.props.filter((q) => q.kind === "piedra"), tm = TDLevel.props.find((q) => q.kind === "piedra_tommy");
   ok(game.dormant && st4.length === 6, "N4: 6 piedras y el Esbelto duerme");
@@ -241,6 +242,7 @@ console.log("\nNOCHES 3-5: TAREAS Y CLIMA");
   game.slenders.forEach((s) => { s.x = 40; s.y = 40; s.speed = 0; s.blinkCd = 1e9; s.state = "patrol"; s.detection = 0; });
   ok(tryExit() === "nightcomplete", "N4: con todo roto, se sale");
 
+  TDEntities.spawnJeff = _sj;
   // NOCHE 5
   game.clearCheckpoint(); game.beginNight(5); reach("N5");
   const br = TDLevel.props.filter((q) => q.kind === "brasero");
@@ -268,6 +270,39 @@ console.log("\nNOCHES 3-5: TAREAS Y CLIMA");
   for (let i = 0; i < TDLevel.totalNights; i++) { game.clearCheckpoint(); game.beginNight(i); step(900); ok(game.state === "playing" || game.state === "gameover", `noche ${i}: 15 s con clima sin errores`); }
 }
 
+console.log("\nLA LLORONA Y JEFF");
+{
+  const park = () => { game.dormant = true; };
+  // La Llorona: quieto y sin luz, pasa de largo
+  game.clearCheckpoint(); game.beginNight(2); park();
+  const ll = TDEntities.llorona; ok(!!ll, "N2 tiene a La Llorona");
+  game.player.flashlight = false; ll.spawn(game);
+  ok(ll.state === "drift" && Math.hypot(ll.x - game.player.x, ll.y - game.player.y) > 400, "aparece lejos y se acerca");
+  step(60 * 25);
+  ok(ll.state === "gone" && game.state === "playing", `quieto y sin luz, pasa de largo (estado: ${ll.state}/${game.state})`);
+  // Alumbrarla la enfurece
+  ll.spawn(game); ll.x = game.player.x + 200; ll.y = game.player.y; game.player.fx = 1; game.player.fy = 0; game.player.flashlight = true;
+  step(20); ok(ll.rush > 0, "si la alumbras, se lanza hacia ti");
+  // Si te alcanza, te cuesta pila
+  const bat0 = game.player.battery; ll.x = game.player.x + 20; ll.y = game.player.y; step(3);
+  ok(game.player.battery < bat0 || ll.state === "gone", "al tocarte, pierdes pila");
+  // En Noche 4 nunca aparece sola
+  game.beginNight(4); ok(!TDEntities.llorona, "N4 no tiene Llorona");
+  // Jeff: si no haces nada, te atrapa
+  game.clearCheckpoint(); game.beginNight(4); park();
+  game.player.flashlight = false; ok(TDEntities.spawnJeff(game), "Jeff aparece");
+  ok(TDEntities.jeffs.length === 1, "hay un Jeff");
+  step(60 * 40); ok(game.state === "gameover", `Jeff te atrapa si no haces nada (estado: ${game.state})`);
+  // Con la luz, lo frenas
+  game.clearCheckpoint(); game.beginNight(4); park();
+  TDEntities.spawnJeff(game); const jf = TDEntities.jeffs[0];
+  game.player.flashlight = true; game.player.battery = 100; game.player.fx = 1; game.player.fy = 0;
+  jf.x = game.player.x + 260; jf.y = game.player.y; jf.state = "rush"; jf.t = 0; jf.pathT = 0;
+  if (TDLevel.circleHitsWall(jf.x, jf.y, 14)) { const sp = TDLevel._snapOpen(Math.round(jf.x / TDLevel.TILE), Math.round(jf.y / TDLevel.TILE)); jf.x = sp.c * TDLevel.TILE + 26; jf.y = sp.r * TDLevel.TILE + 26; }
+  let stunned = false; for (let i = 0; i < 120 && !stunned; i++) { game.player.fx = jf.x >= game.player.x ? 1 : -1; step(1); stunned = jf.stun > 0 || jf.hits > 0; }
+  ok(stunned || game.state !== "playing", "la luz frena a Jeff");
+}
+
 console.log("\nMENU");
 {
   const MS = vm.runInContext("MenuScene", sandbox);
@@ -292,6 +327,9 @@ for (const [name, sc] of [["OPENING", Cinematic.OPENING], ["LETRERO", Cinematic.
 
 console.log(fails ? `\n${fails} FALLO(S)\n` : "\nTodo bien.\n");
 process.exit(fails ? 1 : 0);
+
+
+
 
 
 

@@ -331,6 +331,7 @@ const Story = {
           TDWorld.ghost(g, pr.x, pr.y - 6, true);
           Sound.glitchBurst(0.1);
           g.say(this.LINES[n - 1], 6);
+          if ([2, 4, 6].includes(n)) S.after(4.5, () => TDEntities.spawnJeff(g));
           if (n === 6) S.after(6.5, () => g.hint("Solo queda la piedra de Tommy, en el centro", 5));
         } else if (pr.kind === "piedra_tommy") {
           Sound.hit(); Sound.silence(1.0);

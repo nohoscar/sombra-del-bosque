@@ -61,6 +61,8 @@ window.addEventListener("load", () => {
     if (location.hash === "#beta-off") localStorage.removeItem("sombra_beta");
   } catch (e) {}
   const isBeta = (() => { try { return localStorage.getItem("sombra_beta") === "1"; } catch (e) { return false; } })();
+  const PUBLIC_EPISODES = 2;   // version publica: Prologo + Noche 1
+  if (!isBeta) $("beta-note").classList.remove("hidden");
   if (isBeta) document.querySelectorAll(".beta-only").forEach((b) => b.classList.remove("hidden"));
   const fillList = (id, items) => {
     const box = $(id);
@@ -128,7 +130,7 @@ window.addEventListener("load", () => {
   const SAVE_KEY = "sombra_historia_v1";
   const loadProgress = () => {
     const v = parseInt(localStorage.getItem(SAVE_KEY) || "0", 10);
-    return isNaN(v) ? 0 : Math.max(0, Math.min(v, TDLevel.totalNights - 1));
+    return isNaN(v) ? 0 : Math.max(0, Math.min(v, isBeta ? TDLevel.totalNights - 1 : PUBLIC_EPISODES - 1));
   };
   const saveProgress = (n) => { if (n > loadProgress()) localStorage.setItem(SAVE_KEY, String(n)); };
   const continueBtn = $("continue-btn");
@@ -174,8 +176,13 @@ window.addEventListener("load", () => {
       text: done.outro || "", stamp: "", hold: 6,
       voice: TDLevel._defs[d.completed - 1].outroVoice,
     });
-    Cinematic.play(card, () => showNightIntro(d.completed));
+    Cinematic.play(card, () => {
+      // Version publica: solo Prologo y Noche 1. Quien abre con #beta (el dueno) ve todo.
+      if (!isBeta && d.completed >= PUBLIC_EPISODES) { Sound.stopAmbience(); game.state = "menu"; show($("beta-end")); return; }
+      showNightIntro(d.completed);
+    });
   });
+  $("beta-end-btn").addEventListener("click", () => { hide($("beta-end")); backToMenu(); });
   game.on("gameover", (d) => {
     Cinematic.play(Cinematic.DEATH, () => {
       gameoverText.textContent = `Caiste en ${TDLevel.getInfo(d.night - 1).label}. El bosque te reclamo, como a los demas.`;
@@ -274,7 +281,7 @@ window.addEventListener("load", () => {
   // Para probar: abrir con #prueba-1 empieza directo en esa noche (0 = prologo).
   // #prueba-cabana entra a la ultima cabana; #prueba-esbelto lo pone frente a tu linterna;
   // #prueba-letrero muestra el letrero de la Noche 2.
-  const h = location.hash || "";
+  const h = isBeta ? (location.hash || "") : (/^#prueba-[01]$/.test(location.hash) ? location.hash : "");   // atajos de prueba: solo el dueno
   const m = /^#prueba-(\d)$/.exec(h);
   if (m) { hide(startScreen); game.beginNight(Math.min(+m[1], TDLevel.totalNights - 1)); }
   if (h === "#prueba-cabana") {
