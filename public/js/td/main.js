@@ -54,11 +54,11 @@ window.addEventListener("load", () => {
   document.querySelectorAll(".panel-back").forEach((b) => b.addEventListener("click", closePanels));
   const backToMenu = () => { closePanels(); show(startScreen); refreshContinue(); Sound.menuStart(); };
 
-  // ---- BETA: capitulos y cinematicas desbloqueados solo para quien abre el juego con #beta ----
-  // (#beta lo activa y queda guardado en este navegador; #beta-off lo quita)
+  // ---- BETA: capitulos y cinematicas desbloqueados solo para el dueno (clave secreta en el enlace) ----
+  // (la clave lo activa y queda guardado en este navegador; #dueno-off lo quita)
   try {
-    if (location.hash === "#beta") localStorage.setItem("sombra_beta", "1");
-    if (location.hash === "#beta-off") localStorage.removeItem("sombra_beta");
+    if (location.hash === "#dueno-sbk7421") localStorage.setItem("sombra_beta", "1");
+    if (location.hash === "#dueno-off") localStorage.removeItem("sombra_beta");
   } catch (e) {}
   const isBeta = (() => { try { return localStorage.getItem("sombra_beta") === "1"; } catch (e) { return false; } })();
   const PUBLIC_EPISODES = 2;   // version publica: Prologo + Noche 1
@@ -137,7 +137,7 @@ window.addEventListener("load", () => {
   const refreshContinue = () => {
     const u = loadProgress();
     MenuScene.progress = u;
-    if (u > 0) { continueBtn.textContent = `CONTINUAR (${TDLevel.getInfo(u).label})`; show(continueBtn); }
+    if (u > 0 && isBeta) { continueBtn.textContent = `CONTINUAR (${TDLevel.getInfo(u).label})`; show(continueBtn); }
     else hide(continueBtn);
   };
   refreshContinue();
@@ -309,3 +309,4 @@ window.addEventListener("load", () => {
     Cinematic.play(Cinematic.titleCard({ label: "NOCHE 2 DE 5", title: "El Campamento", text: TDLevel._defs[2].intro, stamp: STAMPS[2] }), () => {});
   }
 });
+
