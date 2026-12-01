@@ -134,7 +134,7 @@ window.addEventListener("load", () => {
   if (/^#(prueba|beta)/.test(location.hash) && /prueba/.test(location.hash)) hide(gate);   // atajos de prueba: sin puerta
 
   // Lectura de notas letra por letra
-  let typeTimer = null, noteTyping = false, currentText = "";
+  let typeTimer = null, noteTyping = false, currentText = "", noteVoice = null;
   const KIND = { diario: "DIARIO", policial: "REPORTE", grabacion: "GRABACION", dibujo: "DIBUJO", cripta: "INSCRIPCION", aviso: "CARTEL" };
   const typeNote = (el, text) => {
     clearInterval(typeTimer); el.textContent = ""; noteTyping = true; let i = 0;
@@ -194,6 +194,7 @@ window.addEventListener("load", () => {
     currentText = doc.text;
     show(noteScreen);
     typeNote(noteText, doc.text);
+    noteVoice = doc.voice || null;
     if (doc.voice && Sound.hasVoice(doc.voice)) Sound.playVoice(doc.voice);
     else Sound.startReading();
   });
@@ -231,7 +232,7 @@ window.addEventListener("load", () => {
   $("win-btn").addEventListener("click", () => { hide(winScreen); game.state = "menu"; backToMenu(); });
   $("note-btn").addEventListener("click", () => {
     if (noteTyping) { clearInterval(typeTimer); noteText.textContent = currentText; noteTyping = false; return; }
-    hide(noteScreen); Sound.stopReading(); game.resumeFromNote();
+    hide(noteScreen); Sound.stopReading(); Sound.stopVoiceIf(noteVoice); game.resumeFromNote();
   });
 
   // Pausa
@@ -363,5 +364,6 @@ window.addEventListener("load", () => {
     Cinematic.play(Cinematic.titleCard({ label: "NOCHE 2 DE 5", title: "El Campamento", text: TDLevel._defs[2].intro, stamp: STAMPS[2] }), () => {});
   }
 });
+
 
 

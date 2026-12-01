@@ -94,6 +94,15 @@ console.log("\nNOCHE 1: RIO Y BALIZA");
   for (const n of TDLevel.notes) n.collected = true;
   tp(TDLevel.exit.x, TDLevel.exit.y); step(2); press("interact");
   ok(game.state === "playing", "sin baliza no se puede salir");
+  const bo = TDLevel.props.find((q) => q.kind === "bombilla");
+  ok(!!bo, "N1: hay una bombilla que buscar");
+  { const s0b = TDLevel.tileAtPx(TDLevel.start.x, TDLevel.start.y); ok(TDLevel.findPath(s0b.c, s0b.r, bo.tile.c, bo.tile.r) !== null, "N1: la bombilla se alcanza"); }
+  tp(bz.x, bz.y + 30); Input.press("interact"); step(60 * 2.3); Input.release("interact"); step(2);
+  ok(!bz.lit, "sin bombilla, la baliza no prende");
+  tp(bo.x, bo.y + 20); Input.press("interact"); step(60 * 1.2); Input.release("interact"); step(2);
+  ok(bo.done, "se toma la bombilla");
+  tp(TDLevel.exit.x, TDLevel.exit.y); step(2); press("interact");
+  ok(game.state === "playing", "con bombilla pero sin prender, sigue cerrada");
   tp(bz.x, bz.y + 30); Input.press("interact"); step(60 * 2.3); Input.release("interact"); step(2);
   ok(bz.lit, "mantener E prende la baliza");
   ok(game.slenders.some((s) => s.state === "chase"), "  y el viene por ti");
