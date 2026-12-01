@@ -221,6 +221,7 @@ const TDLevel = {
         const depth = Math.min(r, c, R - 1 - r, C - 1 - c);
         if (depth < d.border + ((r * 7 + c * 13) % 3 === 0 ? 1 : 0)) this.grid[r][c] = 1;
       }
+      this._clearRadius(3, 3, 2); this._clearRadius(exitC, exitR, 2);   // que el inicio y la salida no queden dentro del borde
     }
     if (maze) this._genMaze();
 

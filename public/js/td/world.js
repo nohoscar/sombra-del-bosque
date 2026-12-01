@@ -213,7 +213,7 @@ const TDWorld = {
   start(g, i) {
     this.night = i; this.prof = this.PROFILES[i] || null; this.t = 0; this.ghosts = []; this.flash = 0; this.thunderIn = -1;
     this.drops = []; this.embers = []; this.motes = []; this.flies = []; this.blobs = [];
-    this.timers = {}; this.pulseT = 0; this.burning = new Set(); this.burnList = [];
+    this.timers = {}; this.pulseT = 0; this.burning = new Set(); this.burnList = []; this.inside = 0; this._rainIn = -1;
     TDBark.reset();
     if (i === 3) TDBark.later("rain", 16);
     const p = this.prof;
@@ -250,6 +250,16 @@ const TDWorld = {
     if (this.flash > 0) this.flash -= dt * 1.6;
     if (this.thunderIn >= 0 && (this.thunderIn -= dt) < 0) { this.thunderIn = -1; Sound.thunder(p && p.rain >= 1 ? 0.8 : 0.45); TDBark.later("thunder", 1.2); }
     const pl = g.player, W = g.W, H = g.H;
+    // Bajo techo: la lluvia deja de verse y casi no se oye
+    let under = !!TDLevel.room;
+    if (!under && TDLevel.tileMap && TDLevel.def && TDLevel.def.theme) {
+      const tt = TDLevel.tileAtPx(pl.x, pl.y);
+      under = !!(TDLevel.tileMap[tt.r] && TDLevel.tileMap[tt.r][tt.c] === ".");
+    }
+    this.inside = (this.inside || 0) + ((under ? 1 : 0) - (this.inside || 0)) * Math.min(1, dt * 3);
+    if (p && p.rain && Math.abs(this.inside - (this._rainIn ?? -1)) > 0.02) {
+      this._rainIn = this.inside; Sound.setRain(p.rain * (1 - 0.88 * this.inside));
+    }
     // Zonas de luz: nada del bosque entra donde hay fuego o luz encendida
     for (const pr of TDLevel.props) {
       if (!(pr.safe && pr.lit) || g.dormant) continue;
@@ -316,8 +326,8 @@ const TDWorld = {
         ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, b.r, 0, 6.2832); ctx.fill();
       }
     }
-    if (this.drops.length) {
-      ctx.strokeStyle = "rgba(170,190,220,0.32)"; ctx.lineWidth = 1; ctx.beginPath();
+    if (this.drops.length && this.inside < 0.97) {
+      ctx.strokeStyle = `rgba(170,190,220,${0.32 * (1 - this.inside)})`; ctx.lineWidth = 1; ctx.beginPath();
       for (const d of this.drops) { ctx.moveTo(d.x, d.y); ctx.lineTo(d.x + d.l * 0.22, d.y - d.l); }
       ctx.stroke();
     }

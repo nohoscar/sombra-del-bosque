@@ -257,6 +257,14 @@ console.log("\nNOCHES 3-5: TAREAS Y CLIMA");
   game._lose(); game.retry();
   ok(TDLevel.props.filter((q) => q.kind === "piedra" && q.done).length === 1, "N4: al reintentar, la piedra rota sigue rota");
   // Clima: cada noche corre y dibuja
+  for (let i = 0; i < TDLevel.totalNights; i++) {
+    game.clearCheckpoint(); game.beginNight(i);
+    ok(!TDLevel.circleHitsWall(game.player.x, game.player.y, game.player.r), `noche ${i}: el jugador no empieza dentro de una pared`);
+    const x0 = game.player.x, y0 = game.player.y;
+    game.slenders.forEach((s) => { s.x = 40; s.y = 40; s.speed = 0; s.blinkCd = 1e9; });
+    Input.keys.right = true; Input.keys.down = true; step(120); Input.keys = {};
+    ok(Math.hypot(game.player.x - x0, game.player.y - y0) > 50, `noche ${i}: el jugador se puede mover desde el inicio`);
+  }
   for (let i = 0; i < TDLevel.totalNights; i++) { game.clearCheckpoint(); game.beginNight(i); step(900); ok(game.state === "playing" || game.state === "gameover", `noche ${i}: 15 s con clima sin errores`); }
 }
 
