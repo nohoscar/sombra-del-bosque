@@ -765,3 +765,24 @@ Cinematic.titleCard = function (o) {
   }];
 };
 
+
+// ---------------- Cinematicas en video (motor tools/cine) ----------------
+// Cada una trae voz, musica, barras y subtitulos. Si el video falla, se salta sola.
+Cinematic._videoScene = function (name) {
+  return [{
+    video: "video/" + name + "_{q}.mp4",
+    raw: true,
+    hold: 90,
+    draw(ctx, t, W, H) { Cinematic._drawVideo(ctx, W, H); },
+  }];
+};
+Cinematic.INTERLUDES_OLD = Cinematic.INTERLUDES;
+Cinematic.ENDING_OLD = Cinematic.ENDING;
+Cinematic.INTERLUDES = {
+  1: Cinematic._videoScene("n1"),
+  2: Cinematic._videoScene("n2"),
+  3: Cinematic._videoScene("n3"),
+  4: Cinematic._videoScene("n4"),
+  5: Cinematic._videoScene("n5"),
+};
+Cinematic.ENDING = Cinematic._videoScene("ending");

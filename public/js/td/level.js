@@ -544,9 +544,8 @@ const TDLevel = {
   ],
 
   finalText:
-    "Cruzaste la puerta justo cuando el sol asomo entre los arboles.\n" +
-    "Por primera vez en anos, el bosque quedo en silencio.\n\n" +
-    "Junto a ti, la sombra de un nino sonrio...\n" +
-    "y se deshizo en la luz de la manana.\n\n" +
-    "Tommy es libre. El ciclo se rompio.\n\nFIN",
+    "La puerta se abre una sola vez, y solo para uno.\n" +
+    "Alex se quedo en el lugar de Tommy.\n\n" +
+    "Tommy volvio a casa. Alex nunca tuvo miedo.\n" +
+    "Y alla, entre los pinos, una luz sigue cuidando.\n\nFIN",
 };

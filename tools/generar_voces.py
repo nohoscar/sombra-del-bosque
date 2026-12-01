@@ -9,8 +9,15 @@
 #       py -3 tools/generar_voces.py --todo             (vuelve a generar todas)
 import json, os, subprocess, sys, urllib.parse, urllib.request
 
-sys.path.insert(0, r"C:\Users\nohoscar\Desktop\La Milpa\programa")
-from eleven_check import clave  # noqa: E402
+try:
+    sys.path.insert(0, r"C:\Users\nohoscar\Desktop\La Milpa\programa")
+    from eleven_check import clave  # noqa: E402
+except Exception:
+    def clave():   # sin el helper: usa la variable de entorno (la clave nunca se guarda en el repo)
+        k = os.environ.get("ELEVENLABS_API_KEY")
+        if not k:
+            sys.exit("Falta la variable de entorno ELEVENLABS_API_KEY")
+        return k
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "public", "audio", "voz")
 API = "https://api.elevenlabs.io/v1"
@@ -53,6 +60,19 @@ LINEAS = {
     "n2_nolo": (ALEX, "[aterrado, en voz baja] Esa no es la voz de Tommy."),
     "n2_dibujo": (ALEX, "[en voz baja] Niños en círculo. En medio, la figura sin cara. [pausa] Los años: cincuenta y tres, setenta y uno, ochenta y cinco... [voz quebrada] noventa y ocho. Abajo dice: él nos cuida ahora."),
     "n2_final": (ALEX, "[agotado, en voz baja] La fogata se apagó sola. En el humo, por un segundo, vi a doce niños. [pausa larga] [voz quebrada] Uno traía la gorra de Tommy."),
+    "c2_1": (ALEX, "[en voz baja] El sendero termina en un campamento de verano. Un arco podrido: Campamento Willow. [pausa] Cerrado hace décadas. [susurrando] Pero alguien dejó encendida la fogata."),
+    "c3_1": (ALEX, "[con cautela, en voz baja] Entre los pinos apareció la vieja estación de guardabosques. Las ventanas rotas. La antena. [pausa] [susurrando] La radio llevaba años muda... [pausa] pero había una luz roja parpadeando."),
+    "c3_2": (MILLER, "[voz lejana, entrecortada, con miedo] Base... responda. [pausa] Base... [susurrando] no es un animal. Está en la habitación."),
+    "c4_1": (ALEX, "[asombrado, en voz baja] Un claro, con círculos de piedra. [pausa] En cada piedra, un nombre de niño y un año. [pausa larga] [voz quebrada] Y en la última... el nombre de Tommy. [pausa] Recién tallado."),
+    "c5_1": (ALEX, "[jadeando, corriendo] Tres sombras me siguen. [pausa] O es una... repetida. [decidido] Ya no importa. Solo importa la puerta."),
+    "c5_2": (TOMMY, "[susurro infantil, urgente] No mires atrás, hermano. [pausa] Corre."),
+    "e_1": (TOMMY, "[infantil, llorando bajito] Alex... la puerta ya se abre. [pausa] Cruza. Yo te la sostengo."),
+    "e_2": (ALEX, "[voz quebrada, muy tranquilo] Se abre una sola vez. [pausa] Y solo para uno."),
+    "e_3": (ALEX, "[sonriendo, llorando] Tú vas a casa, Tommy. [pausa] Dile a papá que no tuve miedo."),
+    "e_4": (TOMMY, "[gritando, llorando] ¡Alex! ¡No! [desesperado] ¡Alex!"),
+    "e_5": (ALEX, "[en voz baja, cansado, en paz] Esa mañana, Tommy salió del bosque. [pausa] El bosque guardó silencio. [pausa larga] [voz quebrada] Y yo... aprendí a no tener miedo."),
+    "e_6": (TOMMY, "[infantil, alegre] Papá, mira. Dibujé al señor que me cuida."),
+    "e_7": (PAPA, "[voz quebrada, en un susurro] Es un niño... alto. [pausa] Con sudadera verde. [pausa larga] [llorando, sonriendo] Gracias, Alex."),
 }
 
 H = {"xi-api-key": clave(), "Content-Type": "application/json"}
@@ -107,3 +127,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
