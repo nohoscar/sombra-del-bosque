@@ -1,0 +1,9 @@
+{
+  // Version COMPLETA (en desarrollo): mismo juego, todas las noches abiertas.
+  // Se sube con:  node tools/publicar.mjs completo
+  "name": "sombra-del-bosque-completo",
+  "compatibility_date": "2025-07-01",
+  "assets": {
+    "directory": "./.build/completo"
+  }
+}
