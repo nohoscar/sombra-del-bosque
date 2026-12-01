@@ -7,7 +7,7 @@ import path from "node:path";
 
 const ROOT = path.resolve(process.cwd(), "public");
 const files = ["js/input.js", "js/difficulty.js", "js/audio.js", "js/cinematic.js", "js/menu.js", "js/td/level.js",
-  "js/td/player.js", "js/td/slender.js", "js/td/story.js", "js/td/game.js"];
+  "js/td/player.js", "js/td/slender.js", "js/td/story.js", "js/td/world.js", "js/td/game.js"];
 
 const ctx2d = new Proxy({}, {
   get(t, k) {
@@ -202,8 +202,63 @@ ok(TDLevel.prints !== undefined, "datos de huellas listos");
 game.beginNight(1);
 ok(TDLevel.prints.length > 40 && TDLevel.prints.some((f) => f.big), `Noche 1 tiene rastro de huellas (${TDLevel.prints.length})`);
 
-console.log("\nNOCHES 3-5 (carga y 10 s)");
-for (let i = 3; i < TDLevel.totalNights; i++) { game.beginNight(i); step(600); ok(true, `${TDLevel.label} corre`); }
+console.log("\nNOCHES 3-5: TAREAS Y CLIMA");
+{
+  const World = vm.runInContext("TDWorld", sandbox);
+  const hold = (pr, secs) => { tp(pr.x, pr.y + 20); step(2); Input.press("interact"); step(Math.ceil(60 * secs)); Input.release("interact"); step(2); };
+  const reach = (label) => {
+    const s0 = TDLevel.tileAtPx(TDLevel.start.x, TDLevel.start.y);
+    for (const pr of TDLevel.props) { const t = pr.tile; ok(TDLevel.findPath(s0.c, s0.r, t.c, t.r) !== null && !TDLevel.circleHitsWall(pr.x, pr.y + 20, 14), `${label}: se llega a ${pr.kind} (${t.c},${t.r})`); }
+    const e = TDLevel.exit.tile; ok(TDLevel.findPath(s0.c, s0.r, e.c, e.r) !== null, `${label}: se llega a la salida`);
+  };
+  const tryExit = () => { tp(TDLevel.exit.x, TDLevel.exit.y); step(2); press("interact"); return game.state; };
+
+  // NOCHE 3
+  game.clearCheckpoint(); game.beginNight(3); reach("N3");
+  ok(game.dormant && TDLevel.props.length === 5, "N3: el Esbelto duerme y hay 5 tareas");
+  const fus = TDLevel.props.filter((q) => q.kind === "fusible"), caja = TDLevel.props.find((q) => q.kind === "caja"), ant = TDLevel.props.find((q) => q.kind === "antena");
+  hold(caja, 2); ok(!caja.done, "N3: la caja no funciona sin fusibles");
+  hold(ant, 4); ok(!ant.done, "N3: la antena no funciona sin luz");
+  fus.forEach((f) => hold(f, 1)); ok(fus.every((f) => f.done), "N3: se toman los 3 fusibles");
+  hold(caja, 2); ok(caja.done && caja.lit && caja.safe > 0, "N3: la caja da luz segura");
+  ok(tryExit() === "playing", "N3: sin radio no se sale");
+  hold(ant, 4); ok(ant.done, "N3: la antena llama por radio");
+  step(60 * 10); ok(!game.dormant, "N3: tras la radio, el Esbelto despierta");
+  game.slenders.forEach((s) => { s.x = 40; s.y = 40; s.speed = 0; s.blinkCd = 1e9; s.state = "patrol"; s.detection = 0; });
+  ok(tryExit() === "nightcomplete", "N3: con la radio hecha, se sale");
+
+  // NOCHE 4
+  game.clearCheckpoint(); game.beginNight(4); reach("N4");
+  const st4 = TDLevel.props.filter((q) => q.kind === "piedra"), tm = TDLevel.props.find((q) => q.kind === "piedra_tommy");
+  ok(game.dormant && st4.length === 6, "N4: 6 piedras y el Esbelto duerme");
+  hold(tm, 3); ok(!tm.done, "N4: la piedra de Tommy espera a las demas");
+  st4.forEach((q) => hold(q, 2.5)); ok(st4.every((q) => q.done), "N4: se rompen las 6 piedras");
+  ok(World.ghosts.length > 0, "N4: salen ninos fantasma");
+  ok(tryExit() === "playing", "N4: sin la piedra de Tommy no se sale");
+  hold(tm, 3); ok(tm.done, "N4: se rompe la piedra de Tommy");
+  game.slenders.forEach((s) => { s.x = 40; s.y = 40; s.speed = 0; s.blinkCd = 1e9; });
+  step(60 * 8); ok(!game.dormant, "N4: al final el Esbelto despierta"); console.log("    estado N4:", game.state, Math.round(game.static));
+  game.slenders.forEach((s) => { s.x = 40; s.y = 40; s.speed = 0; s.blinkCd = 1e9; s.state = "patrol"; s.detection = 0; });
+  ok(tryExit() === "nightcomplete", "N4: con todo roto, se sale");
+
+  // NOCHE 5
+  game.clearCheckpoint(); game.beginNight(5); reach("N5");
+  const br = TDLevel.props.filter((q) => q.kind === "brasero");
+  ok(!game.dormant && br.length === 3 && game.slenders.length === 3, "N5: 3 braseros y 3 sombras despiertas");
+  ok(World.burnList.length > 20, `N5: hay arboles en llamas (${World.burnList.length})`);
+  game.slenders.forEach((s) => { s.x = 40; s.y = 40; s.speed = 0; s.blinkCd = 1e9; });
+  ok(tryExit() === "playing", "N5: sin braseros no se sale");
+  br.forEach((q) => hold(q, 2)); ok(br.every((q) => q.done && q.lit), "N5: se prenden los 3 braseros");
+  game.slenders.forEach((s) => { s.x = 40; s.y = 40; s.speed = 0; s.blinkCd = 1e9; s.state = "patrol"; s.detection = 0; });
+  ok(tryExit() === "win", `N5: con los braseros, la puerta lleva al final (estado: ${game.state})`);
+  // Guardado: lo hecho en la noche se conserva al morir
+  game.clearCheckpoint(); game.beginNight(4);
+  hold(TDLevel.props.filter((q) => q.kind === "piedra")[0], 2.5); step(5);
+  game._lose(); game.retry();
+  ok(TDLevel.props.filter((q) => q.kind === "piedra" && q.done).length === 1, "N4: al reintentar, la piedra rota sigue rota");
+  // Clima: cada noche corre y dibuja
+  for (let i = 0; i < TDLevel.totalNights; i++) { game.clearCheckpoint(); game.beginNight(i); step(900); ok(game.state === "playing" || game.state === "gameover", `noche ${i}: 15 s con clima sin errores`); }
+}
 
 console.log("\nMENU");
 {
@@ -229,3 +284,5 @@ for (const [name, sc] of [["OPENING", Cinematic.OPENING], ["LETRERO", Cinematic.
 
 console.log(fails ? `\n${fails} FALLO(S)\n` : "\nTodo bien.\n");
 process.exit(fails ? 1 : 0);
+
+

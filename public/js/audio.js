@@ -120,7 +120,7 @@ const Sound = {
     "op_1", "op_2", "op_3", "pr_tommy", "pr_contestadora", "pr_dibujo", "pr_ventana", "pr_caja",
     "pr_linterna", "pr_salir", "in_1", "n1_inicio", "n1_arbusto", "n1_ahi", "n1_huellas", "n1_miller",
     "n1_baliza", "n1_tommy", "n2_inicio", "n2_bitacora", "n2_literas", "n2_cinta", "n2_tommy", "n2_nolo",
-    "n2_dibujo", "n2_final", "n2_cab1", "n2_cab2", "n2_cab3", "n1_baliza_on",
+    "n2_dibujo", "n2_final", "n2_cab1", "n2_cab2", "n2_cab3", "n1_baliza_on", "c5_2",
   ],
   voices: {},
   _voiceSrc: null,

@@ -496,7 +496,11 @@ const TDLevel = {
       ],
     },
     {
-      label: "NOCHE 3", intro: "La vieja estacion de guardabosques.\nLa radio esta muda desde hace anos. Esta noche, no.", name: "La Estacion", cols: 58, rows: 36, density: 0.055, gens: 3,
+      label: "NOCHE 3", intro: "La vieja estacion de guardabosques.\nLa radio esta muda desde hace anos. Esta noche, no.", name: "La Estacion", cols: 58, rows: 36, density: 0.055, gens: 0, dormant: true,
+      props: [
+        { kind: "fusible", at: [0.18, 0.22] }, { kind: "fusible", at: [0.84, 0.3] }, { kind: "fusible", at: [0.42, 0.82] },
+        { kind: "caja", at: [0.52, 0.48] }, { kind: "antena", at: [0.82, 0.74] },
+      ],
       ambient: { tint: "rgba(60,45,70,0.09)", dark: 0.64 },
       slenders: [
         { speed: 112, viewDist: 330, persistence: 0.88 },
@@ -511,7 +515,12 @@ const TDLevel = {
       ],
     },
     {
-      label: "NOCHE 4", intro: "Un claro con circulos de piedra.\nEn cada piedra, un nombre. En la ultima, el de Tommy.", name: "El Claro", cols: 64, rows: 40, density: 0.06, gens: 4,
+      label: "NOCHE 4", intro: "Un claro con circulos de piedra.\nEn cada piedra, un nombre. En la ultima, el de Tommy.", name: "El Claro", cols: 64, rows: 40, density: 0.06, gens: 0, dormant: true,
+      props: [
+        { kind: "piedra", at: [0.5, 0.26] }, { kind: "piedra", at: [0.72, 0.38] }, { kind: "piedra", at: [0.72, 0.66] },
+        { kind: "piedra", at: [0.5, 0.8] }, { kind: "piedra", at: [0.28, 0.66] }, { kind: "piedra", at: [0.28, 0.38] },
+        { kind: "piedra_tommy", at: [0.5, 0.52] },
+      ],
       ambient: { tint: "rgba(80,35,45,0.11)", dark: 0.66 },
       slenders: [
         { speed: 118, viewDist: 345, persistence: 1.0 },
@@ -526,7 +535,8 @@ const TDLevel = {
       ],
     },
     {
-      label: "NOCHE 5", intro: "El corazon del bosque.\nFalta poco para el amanecer. La puerta solo se abre una vez.", name: "El Corazon", cols: 72, rows: 44, density: 0.065, gens: 4,
+      label: "NOCHE 5", intro: "El corazon del bosque.\nFalta poco para el amanecer. La puerta solo se abre una vez.", name: "El Corazon", cols: 72, rows: 44, density: 0.065, gens: 0,
+      props: [{ kind: "brasero", at: [0.3, 0.3] }, { kind: "brasero", at: [0.62, 0.52] }, { kind: "brasero", at: [0.34, 0.78] }],
       ambient: { tint: "rgba(90,20,25,0.14)", dark: 0.68 },
       slenders: [
         { speed: 126, viewDist: 360, persistence: 1.2 },

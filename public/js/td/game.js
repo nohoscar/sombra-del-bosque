@@ -45,6 +45,7 @@ class TDGame {
     Sound.setScene(def.scene || (TDLevel.tileMap ? "casa" : "bosque"));
     this.state = "playing";
     Story.start(this, i);
+    TDWorld.start(this, i);
     this._cpKey = null;
     this._applyCheckpoint(i);
   }
@@ -57,7 +58,7 @@ class TDGame {
     const cp = {
       night: this.night,
       notes: TDLevel.notes.map((n) => !!n.collected),
-      props: TDLevel.props.map((q) => ({ checked: !!q.checked, lit: !!q.lit })),
+      props: TDLevel.props.map((q) => ({ checked: !!q.checked, lit: !!q.lit, done: !!q.done })),
       items: TDLevel.batteries.map((b) => !!b.taken),
       flags: Story.flags,
     };
@@ -73,14 +74,14 @@ class TDGame {
     let cp = this.checkpoint;
     if (!cp) { try { cp = JSON.parse(localStorage.getItem("sombra_checkpoint")); } catch (e) {} }
     if (!cp || cp.night !== i) return false;
-    const any = cp.notes.some(Boolean) || cp.props.some((q) => q.checked || (q.lit && TDLevel.props.length)) || (cp.items || []).some(Boolean);
+    const any = cp.notes.some(Boolean) || cp.props.some((q) => q.checked || q.done || (q.lit && TDLevel.props.length)) || (cp.items || []).some(Boolean);
     if (!any) return false;
     cp.notes.forEach((c, k) => { if (TDLevel.notes[k]) TDLevel.notes[k].collected = c; });
-    cp.props.forEach((s, k) => { const q = TDLevel.props[k]; if (q) { q.checked = s.checked; if (q.kind !== "fogata") q.lit = s.lit; } });
+    cp.props.forEach((s, k) => { const q = TDLevel.props[k]; if (q) { q.checked = s.checked; if (q.kind !== "fogata") q.lit = s.lit; if (s.done) { q.done = true; TDWorld.restore(q); } } });
     (cp.items || []).forEach((t, k) => { if (TDLevel.batteries[k]) TDLevel.batteries[k].taken = t; });
     Object.assign(Story.flags, cp.flags || {});
     if (!(i === 0 && !Story.flags.linterna)) this.player.battery = Math.max(40, cp.battery || 0);
-    if (Story.flags.avistado) this.dormant = false;
+    if (Story.flags.avistado || Story.flags.despierto) this.dormant = false;
     this.checkpoint = cp;
     this.hint("Continuas donde te quedaste", 3.5);
     return true;
@@ -124,6 +125,7 @@ class TDGame {
     p.update(dt);
     Story.update(this, dt);
     if (this.state !== "playing") return;
+    TDWorld.update(this, dt);
     if (this.subtitle && (this.subtitle.t -= dt) <= 0) this.subtitle = null;
     if (this.hintMsg && (this.hintMsg.t -= dt) <= 0) this.hintMsg = null;
     for (const a of this.apparitions) { a.t -= dt; a.flicker += dt; }
@@ -339,6 +341,9 @@ class TDGame {
       else if (cg) this._notify("Manten E para encender el foco");
     }
 
+    // Tareas de la noche (fusibles, antena, piedras, braseros)
+    if (!TDLevel.room) TDWorld.interact(this, dt, (g, pr) => Story.taskNeed(g, pr));
+
     // Cabanas: se entra por la puerta
     if (TDLevel.room) {
       this._roomInteractions();
@@ -447,7 +452,9 @@ class TDGame {
     ctx.restore();
     // Tinte de ambiente de la noche
     if (this.ambient) { ctx.fillStyle = this.ambient.tint; ctx.fillRect(0, 0, W, H); }
+    TDWorld.drawWeather(ctx, this);
     this._drawLighting(ctx);
+    TDWorld.drawOver(ctx, this);
     if (this.faceFlash > 0) this._drawFace(ctx);
     this._drawHUD(ctx);
     if (this.fadeIn > 0) { ctx.fillStyle = `rgba(0,0,0,${Math.min(1, this.fadeIn / 1.4)})`; ctx.fillRect(0, 0, W, H); }
@@ -648,6 +655,7 @@ class TDGame {
     for (const g of TDLevel.generators) items.push({ y: g.y + 18, fn: () => this._drawGenerator(ctx, g) });
     for (const pr of TDLevel.props) if (pr.kind === "baliza") items.push({ y: pr.y + 14, fn: () => this._drawBaliza(ctx, pr) });
     for (const pr of TDLevel.props) if (pr.kind === "fogata") items.push({ y: pr.y + 14, fn: () => this._drawFogata(ctx, pr) });
+    TDWorld.sprites(items, ctx, this);
     for (const pr of TDLevel.props) if (pr.kind === "cabana") items.push({ y: (pr.tile.r + 1) * TDLevel.TILE, fn: () => this._drawCabana(ctx, pr) });
     if (!map) items.push({ y: TDLevel.exit.y + 22, fn: () => this._drawExit(ctx) });
     items.push({ y: this.player.y + 15, fn: () => this.player.draw(ctx) });
@@ -720,6 +728,7 @@ class TDGame {
     ctx.fillStyle = "#14220e"; ctx.beginPath(); ctx.ellipse(x, base - T * 0.75, T * 0.55, T * 0.5, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#1d3016"; ctx.beginPath(); ctx.ellipse(x - T * 0.12, base - T * 0.9, T * 0.4, T * 0.36, 0, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = "#26401f"; ctx.beginPath(); ctx.ellipse(x - T * 0.2, base - T * 1.0, T * 0.2, T * 0.18, 0, 0, Math.PI * 2); ctx.fill();
+    TDWorld.afterTree(ctx, c, r);
   }
 
   _drawRock(ctx, c, r) {
@@ -811,9 +820,24 @@ class TDGame {
       lx.fillStyle = fg; lx.beginPath(); lx.arc(fx, fy, fr, 0, Math.PI * 2); lx.fill();
     }
 
+    // Fuego y luces del mundo (arboles que arden, braseros, caja de la estacion)
+    const wl = TDWorld.lightPoints(this);
+    for (const l of wl) {
+      const wx = l.x - this.camX, wy = l.y - this.camY, wr = l.r + Math.sin(Date.now() / 110 + l.x) * 7;
+      const wg = lx.createRadialGradient(wx, wy, 8, wx, wy, wr);
+      wg.addColorStop(0, "rgba(0,0,0,1)"); wg.addColorStop(0.6, "rgba(0,0,0,0.7)"); wg.addColorStop(1, "rgba(0,0,0,0)");
+      lx.fillStyle = wg; lx.beginPath(); lx.arc(wx, wy, wr, 0, Math.PI * 2); lx.fill();
+    }
+
     lx.globalCompositeOperation = "source-over";
     ctx.drawImage(this.lightCanvas, 0, 0);
 
+    for (const l of wl) {
+      const wx = l.x - this.camX, wy = l.y - this.camY;
+      const wg = ctx.createRadialGradient(wx, wy, 6, wx, wy, l.r);
+      wg.addColorStop(0, l.warm ? "rgba(255,130,40,0.22)" : "rgba(235,240,255,0.2)"); wg.addColorStop(1, "rgba(255,130,40,0)");
+      ctx.fillStyle = wg; ctx.beginPath(); ctx.arc(wx, wy, l.r, 0, Math.PI * 2); ctx.fill();
+    }
     for (const pr of TDLevel.props) {
       if (!pr.lit) continue;
       const fx = pr.x - this.camX, fy = pr.y - this.camY;

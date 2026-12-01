@@ -46,6 +46,11 @@ const Story = {
     const s = this.chapters[this.ch];
     return (s && s.exitPrompt) || "E: escapar";
   },
+  // Texto si una tarea aun no se puede hacer (null = si se puede)
+  taskNeed(g, pr) {
+    const s = this.chapters[this.ch];
+    return s && s.need ? s.need(g, this, pr) : null;
+  },
 
   // Busca un punto de piso visible frente al jugador (para apariciones)
   _pointAhead(g, dist) {
@@ -242,6 +247,137 @@ const Story = {
         if (notes) return `Faltan ${notes} nota(s)`;
         return null;
       },
+    },
+
+    // ---------------- NOCHE 3: la estacion (fusibles, caja, antena, radio) ----------------
+    3: {
+      start(g, S) {
+        S.after(1.2, () => g.say("La estacion de guardabosques. Sin luz... y una antena con la luz roja encendida.", 5.5));
+        S.after(7.5, () => g.hint("Busca 3 fusibles para devolver la luz", 5));
+      },
+      need(g, S, pr) {
+        const fus = TDWorld.count("fusible");
+        if (pr.kind === "caja" && fus < 3) return `Faltan fusibles (${fus}/3)`;
+        if (pr.kind === "antena" && !TDWorld.count("caja")) return "Sin luz no hay radio. Primero la caja de fusibles.";
+        return null;
+      },
+      onProp(g, S, pr) {
+        if (pr.kind === "fusible") {
+          const n = TDWorld.count("fusible");
+          g.say(["Un fusible. Quedan dos.", "Otro. Falta uno.", "Los tres. A la caja de la estacion."][n - 1], 3.2);
+          if (n === 1) S.after(3, () => { const pt = S._pointAhead(g, 330); if (pt) g.appear(pt.x, pt.y, 1.4); });
+          if (n === 2) { Sound.silence(0.6); g.flickerLight(1.6); g.static = Math.min(100, g.static + 14); }
+        }
+        if (pr.kind === "caja") {
+          Sound.hit();
+          g.say("Hay luz en la estacion. Dentro de ese circulo, el no entra.", 5);
+          S.after(5.4, () => g.hint("Ahora sube a la antena y llama por radio", 5));
+        }
+        if (pr.kind === "antena") {
+          Sound.silence(1.2);
+          S.after(1.2, () => g.say("'...base, responda... no es un animal... esta en la habitacion, esta en la...'", 6));
+          S.after(7.4, () => {
+            Sound.hit(); g.flickerLight(2.2); g.static = Math.min(100, g.static + 30);
+            g.say("Esa era la voz de Miller. Y lo que dijo... ya esta aqui.", 4.5);
+          });
+          S.after(8.6, () => {
+            S.flags.despierto = true; g.wake();
+            g.slenders.forEach((s) => { s.enrage(); s.blinkCd = 3; });
+            g.hint("Corre a la salida. Quedate en la luz si puedes.", 5);
+          });
+        }
+      },
+      goal(g) {
+        const fus = TDWorld.count("fusible");
+        if (fus < 3) return `Busca los fusibles (${fus}/3)`;
+        if (!TDWorld.count("caja")) return "Pon los fusibles en la caja";
+        if (!TDWorld.count("antena")) return "Sube a la antena y llama por radio";
+        return "Corre a la salida";
+      },
+      exitBlock() { return TDWorld.count("antena") ? null : "Primero llama por la antena"; },
+    },
+
+    // ---------------- NOCHE 4: el claro (romper piedras, liberar ninos) ----------------
+    4: {
+      LINES: [
+        "'Soy Ana. 1953. Me dijo que jugaramos a las escondidas.'",
+        "'Pablo, 1966. Conte hasta cien. Nadie vino.'",
+        "'Daniel, 1971. Mi hermano mayor me vio entrar... y no dijo nada.'",
+        "'Rosa, 1979. Aqui nunca amanece.'",
+        "'Luis, 1985. Los de la fogata somos muchos.'",
+        "'Ines, 1989. Dile a mi mama que ya no tengo frio.'",
+      ],
+      start(g, S) {
+        S.after(1.2, () => g.say("Circulos de piedra. En cada una, el nombre de un nino y un ano.", 5.5));
+        S.after(7.2, () => g.hint("Rompe las piedras: cada una libera a un nino", 5));
+        S.flags.app = 30;
+      },
+      update(g, S, dt) {
+        // El claro nunca esta del todo vacio: a veces algo se asoma entre la niebla
+        if (S.flags.despierto || g.state !== "playing" || TDLevel.room) return;
+        if ((S.flags.app -= dt) <= 0) {
+          S.flags.app = 26 + Math.random() * 22;
+          const pt = S._pointAhead(g, 360);
+          if (pt) { g.appear(pt.x, pt.y, 1.5); g.static = Math.min(100, g.static + 7); Sound.branch(0, 0.6); }
+        }
+      },
+      need(g, S, pr) {
+        const n = TDWorld.count("piedra");
+        return pr.kind === "piedra_tommy" && n < 6 ? `Primero libera a los demas (${n}/6)` : null;
+      },
+      onProp(g, S, pr) {
+        if (pr.kind === "piedra") {
+          const n = TDWorld.count("piedra");
+          TDWorld.ghost(g, pr.x, pr.y - 6, true);
+          Sound.glitchBurst(0.1);
+          g.say(this.LINES[n - 1], 6);
+          if (n === 6) S.after(6.5, () => g.hint("Solo queda la piedra de Tommy, en el centro", 5));
+        } else if (pr.kind === "piedra_tommy") {
+          Sound.hit(); Sound.silence(1.0);
+          g.say("'Alex... gracias por no dejarme.'", 4);
+          S.after(4.6, () => g.say("Algo enorme se mueve en el centro del claro.", 4));
+          S.after(6.2, () => {
+            S.flags.despierto = true; g.wake();
+            g.slenders.forEach((s) => { s.enrage(); s.blinkCd = 3; });
+            g.static = Math.min(100, g.static + 30);
+            g.hint("Corre a la salida", 4);
+          });
+        }
+      },
+      goal(g) {
+        const n = TDWorld.count("piedra");
+        if (n < 6) return `Rompe las piedras (${n}/6)`;
+        if (!TDWorld.count("piedra_tommy")) return "Rompe la piedra de Tommy";
+        return "Corre a la salida";
+      },
+      exitBlock() { return TDWorld.count("piedra_tommy") ? null : "Aun falta la piedra de Tommy"; },
+    },
+
+    // ---------------- NOCHE 5: el corazon (braseros y la puerta) ----------------
+    5: {
+      start(g, S) {
+        S.after(1.2, () => g.say("El corazon del bosque. Todo arde... y todo late.", 5));
+        S.after(6.5, () => g.hint("Prende los 3 braseros. Las sombras no cruzan el fuego.", 6));
+      },
+      onProp(g, S, pr) {
+        const n = TDWorld.count("brasero");
+        if (n === 1) g.say("Una llama. Las sombras no se acercan.", 3.2);
+        if (n === 2) g.say("Otra. Ya casi amanece.", 3.2);
+        if (n === 3) {
+          Sound.hit();
+          g.say("'No mires atras, hermano. Corre.'", 3.5, "c5_2");
+          S.after(3.8, () => g.hint("La puerta del amanecer esta abierta. Llega a ella.", 5));
+        }
+      },
+      goal(g) {
+        const n = TDWorld.count("brasero");
+        return n < 3 ? `Prende los braseros (${n}/3)` : "Corre a la puerta del amanecer";
+      },
+      exitBlock() {
+        const n = TDWorld.count("brasero");
+        return n < 3 ? `Faltan ${3 - n} brasero(s)` : null;
+      },
+      exitPrompt: "E: abrir la puerta... para Tommy",
     },
   },
 };
