@@ -125,11 +125,40 @@ const TDLevel = {
     return { num: i, label: d.label, name: d.name, intro: d.intro, outro: d.outro, button: d.button };
   },
 
+  // La estacion de guardabosques: edificio con cuartos y pasillo, patio de asfalto, cobertizo y antena.
+  buildEstacion() {
+    const C = 58, R = 36, g = Array.from({ length: R }, () => Array(C).fill("_"));
+    const set = (c, r, ch) => { if (c >= 0 && r >= 0 && c < C && r < R) g[r][c] = ch; };
+    const rect = (c0, r0, c1, r1, ch) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) set(c, r, ch); };
+    const frame = (c0, r0, c1, r1, ch) => { for (let c = c0; c <= c1; c++) { set(c, r0, ch); set(c, r1, ch); } for (let r = r0; r <= r1; r++) { set(c0, r, ch); set(c1, r, ch); } };
+    frame(0, 0, C - 1, R - 1, "T"); frame(1, 1, C - 2, R - 2, "T");
+    // Pinos sueltos en el patio
+    for (const [c, r] of [[8, 5], [9, 5], [8, 6], [48, 5], [49, 5], [50, 6], [4, 12], [5, 12], [52, 14], [52, 15], [10, 31], [11, 31], [46, 31], [47, 31], [47, 32], [22, 3], [34, 3], [22, 32], [38, 32]]) set(c, r, "T");
+    // Edificio principal
+    rect(14, 7, 44, 27, "."); frame(14, 7, 44, 27, "#");
+    for (const c of [17, 23, 29, 35, 41]) set(c, 7, "W");
+    for (const c of [17, 23, 35, 41]) set(c, 27, "W");
+    for (const c of [28, 29, 30]) set(c, 27, ".");                      // entrada
+    for (let c = 15; c <= 43; c++) { set(c, 15, "#"); set(c, 19, "#"); }
+    for (const c of [18, 19, 26, 27, 34, 35, 40, 41]) { set(c, 15, "."); set(c, 19, "."); }
+    for (const c of [22, 30, 37]) for (let r = 8; r <= 14; r++) { set(c, r, "#"); set(c, r + 12, "#"); }
+    for (const r of [16, 17]) { set(44, r, "."); set(14, r, "."); }    // salidas del pasillo al patio
+    // Muebles: archiveros, escritorios, la mesa de radio, un sillon
+    for (const [c, r, ch] of [[15, 8, "F"], [16, 8, "F"], [16, 10, "M"], [17, 10, "M"], [24, 9, "K"], [25, 9, "K"], [26, 9, "K"], [27, 9, "K"], [25, 12, "M"],
+      [32, 13, "O"], [33, 13, "O"], [34, 13, "O"], [33, 9, "M"], [39, 8, "F"], [40, 8, "F"], [41, 8, "F"], [41, 12, "M"],
+      [16, 22, "M"], [17, 22, "M"], [24, 21, "F"], [25, 21, "F"], [32, 24, "K"], [33, 24, "K"], [34, 24, "K"], [35, 24, "K"], [39, 21, "F"], [43, 21, "F"], [43, 22, "F"]]) set(c, r, ch);
+    // Cobertizo del patio izquierdo
+    rect(4, 20, 9, 25, "."); frame(4, 20, 9, 25, "#"); set(9, 23, "."); set(9, 22, ".");
+    set(6, 20, "W");
+    set(4, 30, "S"); set(54, 4, "X");
+    return g.map((row) => row.join(""));
+  },
+
   // Mapa dibujado a mano (prólogo): cada letra es un tipo de casilla.
   //  T arbol  , pasto exterior  # pared  W ventana  D puerta  B cama  K barra
   //  O sillon  M mesa  F refri  . piso  S inicio  X salida
   _loadLayout(d) {
-    const L = d.layout;
+    const L = d.layoutFn ? d.layoutFn.call(this) : d.layout;
     this.rows = L.length; this.cols = L[0].length;
     this.tileMap = L;
     this.grid = [];
@@ -145,12 +174,15 @@ const TDLevel = {
       this.grid.push(row);
     }
     const at = (p) => this.center(p[0], p[1]);
-    this.notes = d.notes.map((n) => ({ ...at(n.at), tile: { c: n.at[0], r: n.at[1] }, collected: false, ...n }));
+    this.notes = d.notes.map((n, k) => { const a = n.at || (d.noteAt || [])[k] || [3, 3]; return { ...at(a), tile: { c: a[0], r: a[1] }, collected: false, ...n, at: a }; });
     this.generators = [];
     this.batteries = (d.items || []).map((b) => ({ ...at(b.at), taken: false, label: b.label, amount: b.amount ?? 45, id: b.id }));
-    this.slenderConfigs = [];
+    this.slenderConfigs = (d.slenders || []).map((s, k) => {
+      const a = (d.slenderAt || [])[k] || [this.cols - 6, 6];
+      return { x: a[0] * this.TILE + this.TILE / 2, y: a[1] * this.TILE + this.TILE / 2, speed: s.speed, viewDist: s.viewDist, persistence: s.persistence };
+    });
     this.bushes = new Set();
-    this.props = [];
+    this.props = (d.props || []).map((pr) => ({ ...at(pr.tile), tile: { c: pr.tile[0], r: pr.tile[1] }, kind: pr.kind, lit: false }));
     this.propTiles = new Set();
     this.trail = null; this.prints = [];
     this.water = new Set(); this.bridge = new Set();
@@ -165,10 +197,10 @@ const TDLevel = {
     this.room = null; this.beds = [];
     this.ambient = d.ambient;
     this.tileMap = null;
-    if (d.layout) { this._loadLayout(d); return; }
+    if (d.layout || d.layoutFn) { this._loadLayout(d); return; }
     this.cols = d.cols; this.rows = d.rows;
     this._rng = (i + 1) * 7919 + 13;
-    const C = this.cols, R = this.rows;
+    const C = this.cols, R = this.rows, maze = !!d.maze;
 
     // Piso + borde
     this.grid = [];
@@ -178,12 +210,22 @@ const TDLevel = {
       this.grid.push(row);
     }
 
-    this.start = this.center(3, 3);
-    const exitC = C - 4, exitR = R - 4;
+    this.start = this.center(maze ? 2 : 3, maze ? 2 : 3);
+    let exitC = C - 4, exitR = R - 4;
+    if (maze) { exitC = 1 + 3 * (Math.floor((C - 2) / 3) - 1) + 1; exitR = 1 + 3 * (Math.floor((R - 2) / 3) - 1) + 1; }
     this.exit = { ...this.center(exitC, exitR), tile: { c: exitC, r: exitR } };
 
+    // Borde grueso e irregular (el claro queda rodeado de bosque)
+    if (d.border) {
+      for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) {
+        const depth = Math.min(r, c, R - 1 - r, C - 1 - c);
+        if (depth < d.border + ((r * 7 + c * 13) % 3 === 0 ? 1 : 0)) this.grid[r][c] = 1;
+      }
+    }
+    if (maze) this._genMaze();
+
     // Clústers de árboles/rocas (densidad crece por noche)
-    const clusters = Math.floor(C * R * d.density);
+    const clusters = maze ? 0 : Math.floor(C * R * d.density);
     for (let k = 0; k < clusters; k++) {
       const cc = 2 + Math.floor(this._rand() * (C - 4));
       const cr = 2 + Math.floor(this._rand() * (R - 4));
@@ -203,8 +245,9 @@ const TDLevel = {
     this.notes = d.notes.map((note, k) => {
       const f = noteFr[k % noteFr.length];
       const jx = (this._rand() - 0.5) * 0.06, jy = (this._rand() - 0.5) * 0.06;
-      const c = Math.max(2, Math.min(C - 3, Math.round(C * (f[0] + (d.props ? 0 : jx)))));
-      const r = Math.max(2, Math.min(R - 3, Math.round(R * (f[1] + (d.props ? 0 : jy)))));
+      const c0 = Math.max(2, Math.min(C - 3, Math.round(C * (f[0] + (d.props ? 0 : jx)))));
+      const r0 = Math.max(2, Math.min(R - 3, Math.round(R * (f[1] + (d.props ? 0 : jy)))));
+      const { c, r } = maze ? this._snapOpen(c0, r0) : { c: c0, r: r0 };
       this._clearRadius(c, r, 1);
       return { ...this.center(c, r), tile: { c, r }, collected: false, kind: note.kind, title: note.title, text: note.text, voice: note.voice, id: note.id };
     });
@@ -226,8 +269,9 @@ const TDLevel = {
     const slFr = [[0.55, 0.5], [0.78, 0.28], [0.3, 0.72], [0.62, 0.85], [0.85, 0.55]];
     this.slenderConfigs = d.slenders.map((s, k) => {
       const f = slFr[k % slFr.length];
+      const sp = this._snapOpen(Math.round(C * f[0]), Math.round(R * f[1]));
       return {
-        x: Math.round(C * f[0]) * this.TILE, y: Math.round(R * f[1]) * this.TILE,
+        x: sp.c * this.TILE + this.TILE / 2, y: sp.r * this.TILE + this.TILE / 2,
         speed: s.speed, viewDist: s.viewDist, persistence: s.persistence,
       };
     });
@@ -237,23 +281,26 @@ const TDLevel = {
 
     // Decorado con historia (fogata, etc.): se limpia alrededor y se garantiza el camino
     this.props = (d.props || []).map((pr) => {
-      const c = Math.max(3, Math.min(C - 4, Math.round(C * pr.at[0])));
-      const r = Math.max(3, Math.min(R - 4, Math.round(R * pr.at[1])));
+      const c0 = Math.max(3, Math.min(C - 4, Math.round(C * pr.at[0])));
+      const r0 = Math.max(3, Math.min(R - 4, Math.round(R * pr.at[1])));
+      const { c, r } = maze ? this._snapOpen(c0, r0) : { c: c0, r: r0 };
       this._clearRadius(c, r, 2);
       return { ...this.center(c, r), tile: { c, r }, kind: pr.kind, lit: pr.kind === "fogata" };
     });
-    this.props.forEach((pr) => this._carve(3, 3, pr.tile.c, pr.tile.r));
+    if (!maze) this.props.forEach((pr) => this._carve(3, 3, pr.tile.c, pr.tile.r));
 
     // Garantiza acceso
     const st = { c: 3, r: 3 };
-    this.notes.forEach((n) => this._carve(st.c, st.r, n.tile.c, n.tile.r));
-    this.generators.forEach((g) => this._carve(st.c, st.r, g.tile.c, g.tile.r));
-    this._carve(st.c, st.r, exitC, exitR);
+    if (!maze) {
+      this.notes.forEach((n) => this._carve(st.c, st.r, n.tile.c, n.tile.r));
+      this.generators.forEach((g) => this._carve(st.c, st.r, g.tile.c, g.tile.r));
+      this._carve(st.c, st.r, exitC, exitR);
+    }
 
     // Arbustos (escondites) repartidos
     this.bushes = new Set();
     let placed = 0, tries = 0;
-    const target = Math.floor(C * R * 0.03);
+    const target = Math.floor(C * R * (d.bushDensity ?? 0.03));
     while (placed < target && tries++ < 2000) {
       const c = 2 + Math.floor(this._rand() * (C - 4));
       const r = 2 + Math.floor(this._rand() * (R - 4));
@@ -348,6 +395,43 @@ const TDLevel = {
     }
   },
 
+  // Casilla libre mas cercana (para colocar cosas dentro del laberinto o fuera de arboles)
+  _snapOpen(c, r) {
+    for (let rad = 0; rad <= 14; rad++)
+      for (let dr = -rad; dr <= rad; dr++)
+        for (let dc = -rad; dc <= rad; dc++) {
+          if (Math.max(Math.abs(dr), Math.abs(dc)) !== rad) continue;
+          const nc = c + dc, nr = r + dr;
+          if (nc > 0 && nr > 0 && nc < this.cols - 1 && nr < this.rows - 1 && this.grid[nr][nc] === 0) return { c: nc, r: nr };
+        }
+    return { c, r };
+  },
+
+  // Laberinto de raices: pasillos de 2 casillas, con algunas vueltas para poder esquivar
+  _genMaze() {
+    const C = this.cols, R = this.rows, ci = Math.floor((C - 2) / 3), cj = Math.floor((R - 2) / 3);
+    for (let r = 1; r < R - 1; r++) for (let c = 1; c < C - 1; c++) this.grid[r][c] = 1;
+    const openCell = (i, j) => { for (let dr = 0; dr < 2; dr++) for (let dc = 0; dc < 2; dc++) this.grid[1 + 3 * j + dr][1 + 3 * i + dc] = 0; };
+    const openWall = (i, j, i2, j2) => {
+      if (i2 !== i) { const c = 3 + 3 * Math.min(i, i2); for (let dr = 0; dr < 2; dr++) this.grid[1 + 3 * j + dr][c] = 0; }
+      else { const r = 3 + 3 * Math.min(j, j2); for (let dc = 0; dc < 2; dc++) this.grid[r][1 + 3 * i + dc] = 0; }
+    };
+    const seen = Array.from({ length: cj }, () => Array(ci).fill(false));
+    const stack = [[0, 0]]; seen[0][0] = true; openCell(0, 0);
+    while (stack.length) {
+      const [i, j] = stack[stack.length - 1];
+      const nb = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [i + a, j + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < ci && b < cj && !seen[b][a]);
+      if (!nb.length) { stack.pop(); continue; }
+      const [a, b] = nb[Math.floor(this._rand() * nb.length)];
+      seen[b][a] = true; openCell(a, b); openWall(i, j, a, b); stack.push([a, b]);
+    }
+    // Vueltas extra: abre ~18% de las paredes que quedan
+    for (let k = 0; k < ci * cj * 0.18; k++) {
+      const i = Math.floor(this._rand() * (ci - 1)), j = Math.floor(this._rand() * (cj - 1));
+      if (this._rand() < 0.5) openWall(i, j, i + 1, j); else openWall(i, j, i, j + 1);
+    }
+  },
+
   _genBatteries(night) {
     let count = night <= 2 ? 3 : 2;
     if (typeof Difficulty !== "undefined") count += Difficulty.get().batteryBonus;
@@ -356,8 +440,9 @@ const TDLevel = {
     const list = [];
     for (let k = 0; k < count; k++) {
       const f = fr[k % fr.length];
-      const c = Math.max(2, Math.min(this.cols - 3, Math.round(this.cols * f[0])));
-      const r = Math.max(2, Math.min(this.rows - 3, Math.round(this.rows * f[1])));
+      const c0 = Math.max(2, Math.min(this.cols - 3, Math.round(this.cols * f[0])));
+      const r0 = Math.max(2, Math.min(this.rows - 3, Math.round(this.rows * f[1])));
+      const { c, r } = this.def && this.def.maze ? this._snapOpen(c0, r0) : { c: c0, r: r0 };
       this._clearRadius(c, r, 0);
       list.push({ ...this.center(c, r), taken: false });
     }
@@ -496,11 +581,15 @@ const TDLevel = {
       ],
     },
     {
-      label: "NOCHE 3", intro: "La vieja estacion de guardabosques.\nLa radio esta muda desde hace anos. Esta noche, no.", name: "La Estacion", cols: 58, rows: 36, density: 0.055, gens: 0, dormant: true,
+      label: "NOCHE 3", intro: "La vieja estacion de guardabosques.\nLa radio esta muda desde hace anos. Esta noche, no.", name: "La Estacion", layoutFn() { return this.buildEstacion(); }, dormant: true, exitSprite: true,
+      theme: { yard: ["#24282e", "#272b32"], floor: ["#3d4147", "#393d43"], wallFace: "#2a2e34", wallTop: "#4d545d", glass: "#28402f" },
       props: [
-        { kind: "fusible", at: [0.18, 0.22] }, { kind: "fusible", at: [0.84, 0.3] }, { kind: "fusible", at: [0.42, 0.82] },
-        { kind: "caja", at: [0.52, 0.48] }, { kind: "antena", at: [0.82, 0.74] },
+        { kind: "fusible", tile: [42, 10] }, { kind: "fusible", tile: [16, 25] }, { kind: "fusible", tile: [6, 23] },
+        { kind: "caja", tile: [40, 23] }, { kind: "antena", tile: [50, 27] },
       ],
+      noteAt: [[18, 12], [26, 12], [33, 11], [26, 24], [6, 21]],
+      items: [{ at: [20, 17] }, { at: [36, 17] }, { at: [30, 31] }],
+      slenderAt: [[30, 17], [47, 11]],
       ambient: { tint: "rgba(60,45,70,0.09)", dark: 0.64 },
       slenders: [
         { speed: 112, viewDist: 330, persistence: 0.88 },
@@ -515,7 +604,8 @@ const TDLevel = {
       ],
     },
     {
-      label: "NOCHE 4", intro: "Un claro con circulos de piedra.\nEn cada piedra, un nombre. En la ultima, el de Tommy.", name: "El Claro", cols: 64, rows: 40, density: 0.06, gens: 0, dormant: true,
+      label: "NOCHE 4", intro: "Un claro con circulos de piedra.\nEn cada piedra, un nombre. En la ultima, el de Tommy.", name: "El Claro", cols: 64, rows: 40, density: 0.004, gens: 0, dormant: true, border: 3, bushDensity: 0.004, treeStyle: "muerto",
+      terrain: { a: "#2b2c2a", b: "#2f302d", crack: "rgba(0,0,0,0.28)" }, rings: true,
       props: [
         { kind: "piedra", at: [0.5, 0.26] }, { kind: "piedra", at: [0.72, 0.38] }, { kind: "piedra", at: [0.72, 0.66] },
         { kind: "piedra", at: [0.5, 0.8] }, { kind: "piedra", at: [0.28, 0.66] }, { kind: "piedra", at: [0.28, 0.38] },
@@ -535,7 +625,8 @@ const TDLevel = {
       ],
     },
     {
-      label: "NOCHE 5", intro: "El corazon del bosque.\nFalta poco para el amanecer. La puerta solo se abre una vez.", name: "El Corazon", cols: 72, rows: 44, density: 0.065, gens: 0,
+      label: "NOCHE 5", intro: "El corazon del bosque.\nFalta poco para el amanecer. La puerta solo se abre una vez.", name: "El Corazon", cols: 72, rows: 44, density: 0, gens: 0, maze: true, bushDensity: 0.004, treeStyle: "carbon",
+      terrain: { a: "#1a1212", b: "#1e1514", crack: "rgba(0,0,0,0.4)" }, lava: true,
       props: [{ kind: "brasero", at: [0.3, 0.3] }, { kind: "brasero", at: [0.62, 0.52] }, { kind: "brasero", at: [0.34, 0.78] }],
       ambient: { tint: "rgba(90,20,25,0.14)", dark: 0.68 },
       slenders: [
@@ -559,3 +650,5 @@ const TDLevel = {
     "Tommy volvio a casa. Alex nunca tuvo miedo.\n" +
     "Y alla, entre los pinos, una luz sigue cuidando.\n\nFIN",
 };
+
+

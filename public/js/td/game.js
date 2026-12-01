@@ -477,6 +477,8 @@ class TDGame {
         const x = c * T, y = r * T;
         if (map) {
           const ch = map[r][c];
+          const th = TDLevel.def && TDLevel.def.theme;
+          if (th) { TDWorld.themeTile(ctx, th, ch, x, y, c, r); continue; }
           if (ch === "," || ch === "T") {
             ctx.fillStyle = (r + c) % 2 ? "#16200f" : "#192412";
             ctx.fillRect(x, y, T, T);
@@ -509,7 +511,7 @@ class TDGame {
           continue;
         }
         if (TDLevel.grid[r][c] === 1) continue;
-        ctx.fillStyle = (r + c) % 2 ? "#1b2417" : "#1f2a1a";
+        ctx.fillStyle = TDLevel.def && TDLevel.def.terrain ? ((r + c) % 2 ? TDLevel.def.terrain.a : TDLevel.def.terrain.b) : ((r + c) % 2 ? "#1b2417" : "#1f2a1a");
         ctx.fillRect(x, y, T, T);
         if (TDLevel.bridge && TDLevel.bridge.has(r + "," + c)) {
           ctx.fillStyle = "#0d1a2a"; ctx.fillRect(x, y, T, T);
@@ -526,6 +528,7 @@ class TDGame {
       }
     }
     this._drawTrail(ctx);
+    TDWorld.groundDeco(ctx, this);
     for (const g of TDLevel.generators) {
       if (!g.active) continue;
       const pulse = 0.14 + Math.sin(Date.now() / 200) * 0.03;
@@ -657,7 +660,7 @@ class TDGame {
     for (const pr of TDLevel.props) if (pr.kind === "fogata") items.push({ y: pr.y + 14, fn: () => this._drawFogata(ctx, pr) });
     TDWorld.sprites(items, ctx, this);
     for (const pr of TDLevel.props) if (pr.kind === "cabana") items.push({ y: (pr.tile.r + 1) * TDLevel.TILE, fn: () => this._drawCabana(ctx, pr) });
-    if (!map) items.push({ y: TDLevel.exit.y + 22, fn: () => this._drawExit(ctx) });
+    if (!map || (TDLevel.def && TDLevel.def.exitSprite)) items.push({ y: TDLevel.exit.y + 22, fn: () => this._drawExit(ctx) });
     items.push({ y: this.player.y + 15, fn: () => this.player.draw(ctx) });
     if (!this.dormant) for (const s of this.slenders) items.push({ y: s.y + 16, fn: () => s.draw(ctx) });
     for (const a of this.apparitions) items.push({ y: a.y + 16, fn: () => {
@@ -676,11 +679,12 @@ class TDGame {
   _drawHouseTile(ctx, ch, c, r) {
     const T = TDLevel.TILE, x = c * T, y = r * T, lift = T * 0.45;
     if (ch === "#" || ch === "W" || ch === "D") {
-      ctx.fillStyle = "#211c26"; ctx.fillRect(x, y - lift, T, T + lift);
-      ctx.fillStyle = "#3a3344"; ctx.fillRect(x, y - lift, T, lift * 0.55);
+      const th = TDLevel.def && TDLevel.def.theme;
+      ctx.fillStyle = th ? th.wallFace : "#211c26"; ctx.fillRect(x, y - lift, T, T + lift);
+      ctx.fillStyle = th ? th.wallTop : "#3a3344"; ctx.fillRect(x, y - lift, T, lift * 0.55);
       ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.fillRect(x, y + T - 6, T, 6);
       if (ch === "W") {
-        ctx.fillStyle = "#1b2b4a"; ctx.fillRect(x + 6, y - lift + 12, T - 12, T - 6);
+        ctx.fillStyle = th ? th.glass : "#1b2b4a"; ctx.fillRect(x + 6, y - lift + 12, T - 12, T - 6);
         ctx.fillStyle = "rgba(150,180,235,0.18)"; ctx.fillRect(x + 6, y - lift + 12, T - 12, (T - 6) / 2);
         ctx.fillStyle = "#211c26"; ctx.fillRect(x + T / 2 - 2, y - lift + 12, 4, T - 6);
       }
@@ -720,6 +724,7 @@ class TDGame {
   }
 
   _drawTree(ctx, c, r) {
+    if (TDWorld.customTree(ctx, c, r)) return;
     const T = TDLevel.TILE, x = c * T + T / 2, base = r * T + T * 0.95;
     ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.beginPath(); ctx.ellipse(x, base, T * 0.42, T * 0.15, 0, 0, Math.PI * 2); ctx.fill();

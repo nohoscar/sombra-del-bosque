@@ -536,7 +536,87 @@ const TDWorld = {
   },
 };
 
+// ---- Escenarios: baldosas de la estacion, arboles muertos o carbonizados, anillos del claro, grietas de lava ----
+Object.assign(TDWorld, {
+  themeTile(ctx, th, ch, x, y, c, r) {
+    const T = TDLevel.TILE, yard = ch === "_" || ch === "," || ch === "T" || ch === "S" || ch === "X";
+    const col = yard ? th.yard : th.floor;
+    ctx.fillStyle = col[(r + c) % 2]; ctx.fillRect(x, y, T, T);
+    const h = ((c * 73856093) ^ (r * 19349663)) >>> 0;
+    if (yard) {
+      if (h % 7 === 0) { ctx.strokeStyle = "rgba(0,0,0,0.35)"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + (h % 40), y); ctx.lineTo(x + ((h >> 3) % 48), y + T); ctx.stroke(); }
+      if (h % 11 === 0) { ctx.fillStyle = "rgba(0,0,0,0.18)"; ctx.fillRect(x + 6, y + 6, T - 14, T - 18); }
+      if (r >= 29 && r <= 33 && c >= 18 && c <= 38 && c % 3 === 0) { ctx.fillStyle = "rgba(220,220,200,0.35)"; ctx.fillRect(x + T - 3, y, 3, T); }
+    } else {
+      ctx.strokeStyle = "rgba(0,0,0,0.3)"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, T - 1, T - 1);
+      if (h % 9 === 0) { ctx.fillStyle = "rgba(0,0,0,0.12)"; ctx.fillRect(x + 4, y + 4, T - 8, T - 8); }
+    }
+  },
+
+  customTree(ctx, c, r) {
+    const st = TDLevel.def && TDLevel.def.treeStyle; if (!st) return false;
+    const T = TDLevel.TILE, x = c * T + T / 2, base = r * T + T * 0.95, h = ((c * 73856093) ^ (r * 19349663)) >>> 0;
+    ctx.fillStyle = "rgba(0,0,0,0.38)"; ctx.beginPath(); ctx.ellipse(x, base, T * 0.4, T * 0.14, 0, 0, 6.2832); ctx.fill();
+    const dead = st === "muerto";
+    const trunk = dead ? "#55524c" : "#0c0909", branch = dead ? "#45423d" : "#100c0b";
+    ctx.fillStyle = trunk;
+    ctx.beginPath(); ctx.moveTo(x - 7, base); ctx.lineTo(x - 3, base - T * 1.15); ctx.lineTo(x + 3, base - T * 1.15); ctx.lineTo(x + 7, base); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = branch; ctx.lineCap = "round";
+    for (let k = 0; k < 5; k++) {
+      const a = -Math.PI / 2 + (((h >> (k * 3)) & 7) - 3.5) * 0.28, y0 = base - T * (0.45 + k * 0.14), len = T * (0.5 - k * 0.04), sx = k % 2 ? 1 : -1;
+      ctx.lineWidth = 3.2 - k * 0.4;
+      ctx.beginPath(); ctx.moveTo(x, y0); ctx.lineTo(x + sx * Math.cos(a + 1.2) * len * 0.8 + Math.sin(a) * 4, y0 - len * 0.7);
+      ctx.lineTo(x + sx * len * 0.95, y0 - len * 0.95); ctx.stroke();
+    }
+    if (!dead) {   // brasas en los bordes del tronco carbonizado
+      ctx.save(); ctx.globalCompositeOperation = "lighter";
+      const k = 0.5 + 0.5 * Math.sin(this.t * 6 + h);
+      ctx.strokeStyle = `rgba(255,70,20,${0.35 + 0.35 * k})`; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x - 3, base - 4); ctx.lineTo(x - 2, base - T * 0.5); ctx.lineTo(x - 3, base - T * 1.0); ctx.stroke();
+      ctx.restore();
+    }
+    this.afterTree(ctx, c, r);
+    return true;
+  },
+
+  // Dibujo sobre el suelo: anillos de tiza del claro y grietas (de lava en el corazon)
+  groundDeco(ctx, g) {
+    const d = TDLevel.def; if (!d || !(d.rings || d.terrain)) return;
+    if (this._crN !== TDLevel.current) {
+      this._crN = TDLevel.current; this.cracks = [];
+      const T = TDLevel.TILE;
+      for (let k = 0; k < 170; k++) {
+        const c = 2 + Math.floor(Math.random() * (TDLevel.cols - 4)), r = 2 + Math.floor(Math.random() * (TDLevel.rows - 4));
+        if (TDLevel.grid[r][c] !== 0) continue;
+        let x = c * T + Math.random() * T, y = r * T + Math.random() * T; const pts = [[x, y]];
+        for (let s = 0; s < 5; s++) { x += (Math.random() - 0.5) * 46; y += (Math.random() - 0.3) * 40; pts.push([x, y]); }
+        this.cracks.push(pts);
+      }
+    }
+    const V = { x0: g.camX - 60, x1: g.camX + g.W + 60, y0: g.camY - 60, y1: g.camY + g.H + 60 };
+    if (d.rings) {
+      const cen = TDLevel.props.find((q) => q.kind === "piedra_tommy") || { x: TDLevel.worldW / 2, y: TDLevel.worldH / 2 };
+      ctx.save(); ctx.strokeStyle = "rgba(205,212,225,0.12)"; ctx.lineWidth = 3; ctx.setLineDash([16, 12]);
+      for (const rad of [150, 300, 450, 600]) { ctx.beginPath(); ctx.arc(cen.x, cen.y, rad, 0, 6.2832); ctx.stroke(); }
+      ctx.setLineDash([]); ctx.restore();
+    }
+    ctx.save(); ctx.lineWidth = 2; ctx.lineJoin = "round";
+    const ph = (this.t % 1.15) / 1.15, pulse = d.lava ? 0.4 + 0.5 * Math.exp(-ph * 5) : 0;
+    for (const pts of this.cracks) {
+      if (pts[0][0] < V.x0 || pts[0][0] > V.x1 || pts[0][1] < V.y0 || pts[0][1] > V.y1) continue;
+      ctx.beginPath(); ctx.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i][0], pts[i][1]);
+      ctx.strokeStyle = d.terrain.crack; ctx.stroke();
+      if (d.lava) {
+        ctx.globalCompositeOperation = "lighter"; ctx.strokeStyle = `rgba(255,${70 + 40 * pulse},20,${0.28 + 0.4 * pulse})`; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.globalCompositeOperation = "source-over"; ctx.lineWidth = 2;
+      }
+    }
+    ctx.restore();
+  },
+});
 // Al parar el ambiente de la noche, tambien para la lluvia
 const _stopAmb = Sound.stopAmbience;
 Sound.stopAmbience = function () { _stopAmb.apply(this, arguments); TDWorld.stop(); };
+
+
 
