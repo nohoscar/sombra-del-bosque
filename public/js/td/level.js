@@ -554,7 +554,7 @@ const TDLevel = {
       outroVoice: "n1_tommy",
       cols: 44, rows: 28, density: 0.045, gens: 0, scene: "sendero",
       river: { bridge: 0.6 },
-      props: [{ kind: "baliza", at: [0.74, 0.7] }, { kind: "bombilla", at: [0.2, 0.86] }],
+      props: [{ kind: "baliza", at: [0.74, 0.7] }, { kind: "bombilla", at: [0.2, 0.86] }, { kind: "pieza_llave", at: [0.88, 0.14] }],
       slenders: [{ speed: 100, viewDist: 300, persistence: 0.55 }],
       notes: [
         { kind: "aviso", title: "AVISO DEL PARQUE (tachado)", text: "PROHIBIDO EL PASO PASADO EL ANOCHECER.\n\n[grabado con navaja]: 'no sirve. el no usa el sendero.'" },
@@ -571,7 +571,7 @@ const TDLevel = {
       ambient: { tint: "rgba(50,50,80,0.07)", dark: 0.62 },
       goal: "Revisa las 4 cabanas y junta las notas",
       props: [{ kind: "fogata", at: [0.5, 0.5] }, { kind: "cabana", at: [0.25, 0.22] }, { kind: "cabana", at: [0.75, 0.18] },
-              { kind: "cabana", at: [0.1, 0.75] }, { kind: "cabana", at: [0.55, 0.82] }],
+              { kind: "cabana", at: [0.1, 0.75] }, { kind: "cabana", at: [0.55, 0.82] }, { kind: "pieza_peine", at: [0.91, 0.5] }],
       slenders: [{ speed: 108, viewDist: 320, persistence: 0.72 }],
       notes: [
         { kind: "aviso", title: "CAMPAMENTO WILLOW - CERRADO 1989", text: "'Por la seguridad de nuestros campistas,\nel campamento no reabrira.'\n\n[a mano]: 'mentira. lo cerraron por los que faltan.'" },
@@ -585,7 +585,7 @@ const TDLevel = {
       label: "NOCHE 3", intro: "La vieja estacion de guardabosques.\nLa radio esta muda desde hace anos. Esta noche, no.", name: "La Estacion", layoutFn() { return this.buildEstacion(); }, dormant: true, exitSprite: true,
       theme: { yard: ["#24282e", "#272b32"], floor: ["#3d4147", "#393d43"], wallFace: "#2a2e34", wallTop: "#4d545d", glass: "#28402f" },
       props: [
-        { kind: "fusible", tile: [42, 10] }, { kind: "fusible", tile: [16, 25] }, { kind: "fusible", tile: [6, 23] },
+        { kind: "fusible", tile: [42, 10] }, { kind: "fusible", tile: [16, 25] }, { kind: "fusible", tile: [6, 23] }, { kind: "pieza_cilindro", tile: [28, 11] },
         { kind: "caja", tile: [40, 23] }, { kind: "antena", tile: [50, 27] },
       ],
       noteAt: [[18, 12], [26, 12], [33, 11], [26, 24], [6, 21]],
@@ -610,7 +610,7 @@ const TDLevel = {
       props: [
         { kind: "piedra", at: [0.5, 0.26] }, { kind: "piedra", at: [0.72, 0.38] }, { kind: "piedra", at: [0.72, 0.66] },
         { kind: "piedra", at: [0.5, 0.8] }, { kind: "piedra", at: [0.28, 0.66] }, { kind: "piedra", at: [0.28, 0.38] },
-        { kind: "piedra_tommy", at: [0.5, 0.52] },
+        { kind: "piedra_tommy", at: [0.5, 0.52] }, { kind: "pieza_tapa", at: [0.1, 0.5] },
       ],
       ambient: { tint: "rgba(80,35,45,0.11)", dark: 0.66 },
       slenders: [
@@ -628,7 +628,7 @@ const TDLevel = {
     {
       label: "NOCHE 5", intro: "El corazon del bosque.\nFalta poco para el amanecer. La puerta solo se abre una vez.", name: "El Corazon", cols: 72, rows: 44, density: 0, gens: 0, maze: true, bushDensity: 0.004, treeStyle: "carbon",
       terrain: { a: "#1a1212", b: "#1e1514", crack: "rgba(0,0,0,0.4)" }, lava: true,
-      props: [{ kind: "brasero", at: [0.3, 0.3] }, { kind: "brasero", at: [0.62, 0.52] }, { kind: "brasero", at: [0.34, 0.78] }],
+      props: [{ kind: "brasero", at: [0.3, 0.3] }, { kind: "brasero", at: [0.62, 0.52] }, { kind: "brasero", at: [0.34, 0.78] }, { kind: "pieza_bailarina", at: [0.88, 0.2] }],
       ambient: { tint: "rgba(90,20,25,0.14)", dark: 0.68 },
       slenders: [
         { speed: 126, viewDist: 360, persistence: 1.2 },
@@ -650,6 +650,13 @@ const TDLevel = {
     "Alex se quedo en el lugar de Tommy.\n\n" +
     "Tommy volvio a casa. Alex nunca tuvo miedo.\n" +
     "Y alla, entre los pinos, una luz sigue cuidando.\n\nFIN",
+
+  finalTextGood:
+    "La caja de musica sono, y el bosque escucho.\n" +
+    "La puerta se abrio para los dos.\n\n" +
+    "Alex y Tommy volvieron a casa juntos.\n" +
+    "Y de noche, entre los pinos, todavia se oye una cancion.\n\nFIN",
 };
+
 
 

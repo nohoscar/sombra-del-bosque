@@ -109,6 +109,17 @@ Object.assign(Sound, {
     });
   },
   // Latido del bosque
+  // Campanita al encontrar una pieza
+  chime() {
+    if (!this.started) return;
+    const c = this.ctx, t = c.currentTime;
+    [[1174.7, 0], [1568, 0.11], [2093, 0.22]].forEach(([f, d]) => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = "sine"; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t + d); g.gain.linearRampToValueAtTime(0.14, t + d + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + d + 1.4);
+      o.connect(g); g.connect(this.master); o.start(t + d); o.stop(t + d + 1.5);
+    });
+  },
   thump(vol = 0.3) {
     if (!this.started) return;
     const c = this.ctx, t = c.currentTime, o = c.createOscillator(), g = c.createGain();
@@ -118,6 +129,30 @@ Object.assign(Sound, {
   },
 });
 
+// La caja de musica de Tommy: 5 piezas, una escondida en cada noche. Se guardan en este navegador.
+// Con las 5, en la puerta final se puede tocar la caja: final bueno.
+const TDPieces = {
+  KEY: "sombra_pieces",
+  ALL: ["llave", "peine", "cilindro", "tapa", "bailarina"],
+  NAME: { llave: "la llave", peine: "el peine de metal", cilindro: "el cilindro", tapa: "la tapa grabada", bailarina: "la bailarina" },
+  mem: null,
+  _load() {
+    if (this.mem) return;
+    try { this.mem = JSON.parse(localStorage.getItem(this.KEY) || "[]"); } catch (e) { this.mem = []; }
+    if (!Array.isArray(this.mem)) this.mem = [];
+  },
+  has(k) { this._load(); return this.mem.includes(k); },
+  count() { this._load(); return this.ALL.filter((k) => this.mem.includes(k)).length; },
+  add(k) { this._load(); if (!this.mem.includes(k)) { this.mem.push(k); try { localStorage.setItem(this.KEY, JSON.stringify(this.mem)); } catch (e) {} } },
+  clear() { this.mem = []; try { localStorage.removeItem(this.KEY); } catch (e) {} },
+  complete() { return this.count() >= this.ALL.length; },
+  take(g, pr) {
+    const k = pr.kind.replace("pieza_", ""), first = this.count() === 0;
+    this.add(k);
+    try { Sound.chime(); } catch (e) {}
+    g.say(first ? "Una caja de musica... la de Tommy. Esto es solo una pieza. Debe haber mas." : `Otra pieza de la caja de Tommy: ${this.NAME[k]}. (${this.count()}/5)`, 5);
+  },
+};
 // Alex habla solo: cansancio, pila, miedo, animales. Frases cortas, con espera entre una y otra.
 const TDBark = {
   LINES: {
@@ -207,6 +242,11 @@ const TDWorld = {
   TASKS: {
     fusible: { hold: 0.6, label: "Tomando fusible" },
     bombilla: { hold: 0.9, label: "Tomando la bombilla" },
+    pieza_llave: { hold: 0.9, label: "Tomando la pieza", piece: true },
+    pieza_peine: { hold: 0.9, label: "Tomando la pieza", piece: true },
+    pieza_cilindro: { hold: 0.9, label: "Tomando la pieza", piece: true },
+    pieza_tapa: { hold: 0.9, label: "Tomando la pieza", piece: true },
+    pieza_bailarina: { hold: 0.9, label: "Tomando la pieza", piece: true },
     caja: { hold: 1.4, label: "Colocando fusibles", lit: true, safe: 260 },
     antena: { hold: 3.2, label: "Llamando por radio", noisy: true },
     piedra: { hold: 2.0, label: "Rompiendo la piedra", noisy: true },
@@ -224,6 +264,7 @@ const TDWorld = {
     this.drops = []; this.embers = []; this.motes = []; this.flies = []; this.blobs = [];
     this.timers = {}; this.pulseT = 0; this.burning = new Set(); this.burnList = []; this.inside = 0; this._rainIn = -1;
     TDBark.reset();
+    for (const pr of TDLevel.props) if (pr.kind.startsWith("pieza_") && TDPieces.has(pr.kind.slice(6))) pr.done = true;   // ya la tienes
     if (i === 3) TDBark.later("rain", 16);
     const p = this.prof;
     Sound.setRain(p && p.rain ? p.rain : 0, p && p.inside ? 1 : 0);
@@ -371,6 +412,12 @@ const TDWorld = {
 
   // Encima de la oscuridad: relampagos y el latido rojo del corazon
   drawOver(ctx, g) {
+    const n = TDPieces.count();
+    if (n > 0 && g.state === "playing") {
+      ctx.save(); ctx.font = "14px Georgia, serif"; ctx.textAlign = "right";
+      ctx.fillStyle = n >= 5 ? "rgba(255,226,140,0.95)" : "rgba(217,179,106,0.85)";
+      ctx.fillText(`Caja de musica ${n}/5`, g.W - 24, 92); ctx.restore();
+    }
     const p = this.prof; if (!p) return;
     const W = g.W, H = g.H;
     if (this.flash > 0) {
@@ -472,6 +519,20 @@ const TDWorld = {
       ctx.globalCompositeOperation = "source-over";
       ctx.fillStyle = "rgba(255,244,190,0.95)"; ctx.beginPath(); ctx.ellipse(x, y - 8, 7, 9, 0, 0, 6.2832); ctx.fill();
       ctx.fillStyle = "#8a8f98"; ctx.fillRect(x - 4, y, 8, 6);
+    } else if (pr.kind.startsWith("pieza_")) {
+      if (done) { ctx.restore(); return; }
+      const k = 0.6 + 0.4 * Math.sin(t * 2.2 + x * 0.05), kind = pr.kind.slice(6);
+      ctx.globalCompositeOperation = "lighter";
+      const gr = ctx.createRadialGradient(x, y - 6, 2, x, y - 6, 62);
+      gr.addColorStop(0, `rgba(255,205,110,${0.5 * k})`); gr.addColorStop(1, "rgba(255,205,110,0)");
+      ctx.fillStyle = gr; ctx.fillRect(x - 62, y - 68, 124, 124);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = "#c9a24a"; ctx.strokeStyle = "#8a6a22"; ctx.lineWidth = 1.5;
+      if (kind === "llave") { ctx.beginPath(); ctx.arc(x - 6, y - 8, 5, 0, 6.2832); ctx.stroke(); ctx.fillRect(x - 2, y - 10, 14, 3); ctx.fillRect(x + 8, y - 10, 3, 8); ctx.fillRect(x + 3, y - 10, 3, 6); }
+      else if (kind === "peine") { ctx.fillRect(x - 11, y - 8, 22, 4); for (let i = 0; i < 7; i++) ctx.fillRect(x - 10 + i * 3.3, y - 4, 1.6, 9 - (i % 3)); }
+      else if (kind === "cilindro") { ctx.fillRect(x - 9, y - 12, 18, 14); ctx.fillStyle = "#7d5f1c"; for (let i = 0; i < 6; i++) ctx.fillRect(x - 8 + i * 3, y - 10 + (i * 5) % 9, 1.6, 1.6); }
+      else if (kind === "tapa") { ctx.fillStyle = "#7a5230"; ctx.fillRect(x - 13, y - 10, 26, 12); ctx.fillStyle = "#c9a24a"; ctx.fillRect(x - 3, y - 7, 6, 6); }
+      else { ctx.beginPath(); ctx.arc(x, y - 14, 3.5, 0, 6.2832); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 8, y + 2); ctx.lineTo(x, y - 10); ctx.lineTo(x + 8, y + 2); ctx.closePath(); ctx.fill(); }
     } else if (pr.kind === "caja") {
       ctx.fillStyle = "#3b3f45"; ctx.fillRect(x - 5, y - 4, 10, 22);
       ctx.fillStyle = "#5d636b"; ctx.fillRect(x - 17, y - 34, 34, 34);
@@ -560,7 +621,7 @@ const TDWorld = {
     if (target.prog >= cfg.hold) {
       target.done = true; target.prog = 0;
       this.restore(target);
-      Story.onProp(g, target);
+      if (cfg.piece) TDPieces.take(g, target); else Story.onProp(g, target);
     }
   },
 };
@@ -646,6 +707,7 @@ Object.assign(TDWorld, {
 // Al parar el ambiente de la noche, tambien para la lluvia
 const _stopAmb = Sound.stopAmbience;
 Sound.stopAmbience = function () { _stopAmb.apply(this, arguments); TDWorld.stop(); };
+
 
 
 

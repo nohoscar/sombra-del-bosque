@@ -226,6 +226,14 @@ const TDEntities = {
     this.jeffs = this.jeffs.filter((j) => !j.gone);
   },
 
+  // Quien te mato (para elegir la escena de muerte)
+  cause(g) {
+    if (this.jeffs.some((j) => j.caught)) return "jeff";
+    const ll = this.llorona, p = g.player;
+    if (ll && ll.state !== "gone" && Math.hypot(ll.x - p.x, ll.y - p.y) < 450 && !g.slenders.some((s) => s.caught)) return "llorona";
+    return "esbelto";
+  },
+
   spawnJeff(g) {
     const p = g.player, T = TDLevel.TILE;
     for (let k = 0; k < 12; k++) {
