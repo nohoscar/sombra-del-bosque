@@ -26,6 +26,7 @@ const Cinematic = {
   skipAll() {
     if (!this.active) return;
     this.active = false;
+    this._stopVideo();
     if (typeof Sound !== "undefined") Sound.stopVoice();
     const cb = this.onDone;
     this.onDone = null;
@@ -46,6 +47,7 @@ const Cinematic = {
         if (sc && sc.voice && typeof Sound !== "undefined") this._voiceDur = Sound.playVoice(sc.voice) || 0;
         if (sc && sc.theme && typeof Sound !== "undefined") Sound.theme(sc.theme === "roto");
         if (sc && sc.hit && typeof Sound !== "undefined") Sound.hit();
+        if (sc && sc.video) this._startVideo(sc);
         if (sc && sc.sfx === "glitch" && typeof Sound !== "undefined") Sound.glitchBurst();
       }
     } else if (this.phase === "hold") {
@@ -54,13 +56,14 @@ const Cinematic = {
       const maxHold = Math.max((scene && scene.hold) ? scene.hold : MAXHOLD, (this._voiceDur || 0) + 1.2);
       const canSkip = this.t > 0.35;
       const pressed = this._advance || Input.wasPressed("jump") || Input.wasPressed("interact");
-      if (pressed && canSkip) { this.phase = "out"; this.t = 0; if (typeof Sound !== "undefined") Sound.stopVoice(); }
-      else if (this.t > maxHold) { this.phase = "out"; this.t = 0; }
+      if (pressed && canSkip) { this.phase = "out"; this.t = 0; if (this._vid) this._vid.pause(); if (typeof Sound !== "undefined") Sound.stopVoice(); }
+      else if (this.t > maxHold || (scene && scene.video && this._videoDone())) { this.phase = "out"; this.t = 0; }
       this._advance = false;
     } else if (this.phase === "out") {
       this.fade = Math.min(1, this.t / OUT);
       if (this.t >= OUT) {
         this.index++;
+        this._stopVideo();
         if (this.index >= this.scenes.length) {
           this.active = false;
           const cb = this.onDone;
@@ -83,6 +86,24 @@ const Cinematic = {
 
     // Escena
     if (scene && scene.draw) scene.draw(ctx, this.t, W, H, this.phase);
+
+    // Escena en video: ya trae sus propias barras, viñeta y subtitulos
+    if (scene && scene.raw) {
+      if (this.fade > 0) {
+        ctx.fillStyle = `rgba(0,0,0,${this.fade})`;
+        ctx.fillRect(0, 0, W, H);
+      }
+      if (this.phase === "hold" && this.t > 1.5 && this.t < 5) {
+        ctx.save();
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = "#b7c0b7";
+        ctx.font = "13px 'Trebuchet MS', sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText("[ESPACIO] saltar", W - 24, H - 66);
+        ctx.restore();
+      }
+      return;
+    }
 
     // Viñeta
     const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.75);
@@ -208,8 +229,8 @@ const Cinematic = {
   },
 };
 
-// ---------------- Escena de apertura ----------------
-Cinematic.OPENING = [
+// ---------------- Escena de apertura (version vieja, ya no se usa) ----------------
+Cinematic.OPENING_OLD = [
   {
     caption: "Papa tenia turno doble esa noche.\nMe tocaba cuidar a Tommy. Como siempre.",
     voice: "op_1",
@@ -352,6 +373,46 @@ Cinematic._stoneCircle = function (ctx, cx, y, rx, names) {
     ctx.fillRect(sx - 2, sy - 12, 4, 10);
   }
 };
+
+// ---------------- Cinematicas en video (hechas con tools/cine) ----------------
+// Una escena con `video` reproduce el mp4 completo (ya trae voz, musica y subtitulos).
+// Si el video no carga, la escena se salta sola y el juego sigue.
+Cinematic._vid = null;
+Cinematic._vidFailed = false;
+Cinematic._startVideo = function (sc) {
+  this._stopVideo();
+  const v = document.createElement("video");
+  v.src = sc.video;
+  v.playsInline = true;
+  v.preload = "auto";
+  v.volume = 1;
+  v.onerror = () => { this._vidFailed = true; };
+  this._vidFailed = false;
+  this._vid = v;
+  try {
+    const p = v.play();
+    if (p && p.catch) p.catch(() => { this._vidFailed = true; });
+  } catch (e) { this._vidFailed = true; }
+};
+Cinematic._stopVideo = function () {
+  if (this._vid) {
+    try { this._vid.pause(); this._vid.removeAttribute("src"); this._vid.load(); } catch (e) {}
+    this._vid = null;
+  }
+};
+Cinematic._videoDone = function () {
+  return this._vidFailed || (this._vid && this._vid.ended);
+};
+Cinematic._drawVideo = function (ctx, W, H) {
+  const v = this._vid;
+  if (v && v.readyState >= 2) ctx.drawImage(v, 0, 0, W, H);
+};
+Cinematic.OPENING = [{
+  video: "video/apertura.mp4",
+  raw: true,       // el video ya trae viñeta, barras y subtitulos
+  hold: 60,
+  draw(ctx, t, W, H) { Cinematic._drawVideo(ctx, W, H); },
+}];
 
 // ---------------- Interludios entre noches (índice = noche que empieza) ----------------
 Cinematic.INTERLUDES = {
