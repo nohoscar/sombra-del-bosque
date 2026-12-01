@@ -121,6 +121,8 @@ const Sound = {
     "pr_linterna", "pr_salir", "in_1", "n1_inicio", "n1_arbusto", "n1_ahi", "n1_huellas", "n1_miller",
     "n1_baliza", "n1_tommy", "n2_inicio", "n2_bitacora", "n2_literas", "n2_cinta", "n2_tommy", "n2_nolo",
     "n2_dibujo", "n2_final", "n2_cab1", "n2_cab2", "n2_cab3", "n1_baliza_on", "c5_2",
+    "b_bat1", "b_bat2", "b_bat0", "b_batnew", "b_tired1", "b_tired2", "b_hide", "b_near", "b_fear", "b_chase", "b_safe", "b_idle",
+    "b_wolf", "b_thunder", "b_fire", "b_rain",
   ],
   voices: {},
   _voiceSrc: null,

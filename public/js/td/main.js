@@ -89,6 +89,13 @@ window.addEventListener("load", () => {
     { label: "Muerte", run: playCine(Cinematic.DEATH) },
   ]);
 
+  // Saltar cinematicas: boton (celular y PC), Esc en PC, y un toque en la pantalla pasa a la siguiente escena
+  const skipCine = $("skip-cine");
+  const doSkip = (e) => { e.preventDefault(); e.stopPropagation(); Cinematic.skipAll(); };
+  skipCine.addEventListener("click", doSkip);
+  skipCine.addEventListener("touchend", doSkip);
+  canvas.addEventListener("pointerdown", () => { if (Cinematic.active) Cinematic.advance(); });
+
   // Puerta de entrada: el primer toque despierta el audio y arranca la musica del menu
   const gate = $("tap-gate");
   gate.addEventListener("click", () => { hide(gate); });
@@ -258,6 +265,7 @@ window.addEventListener("load", () => {
       if (game.state === "menu") { MenuScene.update(dt); MenuScene.draw(ctx); }
     }
     pauseBtn.classList.toggle("on", game.state === "playing" && !game.paused && !Cinematic.active);
+    skipCine.classList.toggle("hidden", !Cinematic.active);
     requestAnimationFrame(loop);
   }
   requestAnimationFrame(loop);

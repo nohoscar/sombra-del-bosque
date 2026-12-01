@@ -113,6 +113,74 @@ Object.assign(Sound, {
   },
 });
 
+// Alex habla solo: cansancio, pila, miedo, animales. Frases cortas, con espera entre una y otra.
+const TDBark = {
+  LINES: {
+    bat1: "Se me esta acabando la pila... hay que cuidarla.",
+    bat2: "La luz esta muy debil. No voy a ver nada.",
+    bat0: "Se apago... Tommy, aguanta.",
+    batnew: "Una pila. Gracias a quien la dejo.",
+    tired1: "No puedo mas... necesito respirar.",
+    tired2: "Las piernas me tiemblan...",
+    hide: "Shhh... ni respirar.",
+    near: "Esta cerca. Lo siento en la nuca.",
+    fear: "Calma, Alex... no es real. No es real.",
+    chase: "¡Corre! ¡Corre!",
+    safe: "Creo que lo perdi... por ahora.",
+    idle: "Tengo que seguir. Tommy me necesita.",
+    wolf: "Lobos... lo que faltaba.",
+    thunder: "¡Ese trueno! Casi me da un infarto.",
+    fire: "Todo esta ardiendo... y no hay humo.",
+    rain: "Llueve a cantaros. Perfecto.",
+  },
+  // Cuanto esperar para repetir cada frase (0 = una sola vez por noche)
+  GAP: { batnew: 20, tired1: 50, tired2: 50, hide: 40, near: 70, fear: 90, chase: 60, safe: 60, idle: 55 },
+  cd: 0, last: {}, said: {}, idle: 0, prevBat: 100, prevHidden: false, chasing: 0, wasChase: false, lowT: 0, tiredAlt: 0, t: 0, pending: [],
+
+  reset() {
+    this.cd = 7; this.last = {}; this.said = {}; this.idle = 0; this.prevBat = 100; this.prevHidden = false;
+    this.chasing = 0; this.wasChase = false; this.tiredAlt = 0; this.t = 0; this.pending = [];
+  },
+  say(g, key, force) {
+    if (g.state !== "playing" || TDLevel.room && key !== "chase") return false;
+    const gap = this.GAP[key];
+    if (gap == null ? this.said[key] : (this.t - (this.last[key] ?? -1e9)) < gap) return false;
+    if (!force && (g.subtitle || this.cd > 0)) return false;
+    this.said[key] = true; this.last[key] = this.t; this.cd = 13;
+    g.say(this.LINES[key], 3.4, "b_" + key);
+    return true;
+  },
+  later(key, secs) { this.pending.push({ key, t: secs }); },
+  update(g, dt) {
+    const p = g.player;
+    this.t += dt; if (this.cd > 0) this.cd -= dt;
+    for (const q of this.pending) q.t -= dt;
+    for (const q of this.pending.filter((x) => x.t <= 0)) this.say(g, q.key);
+    this.pending = this.pending.filter((x) => x.t > 0);
+    // Pila
+    if (p.battery > this.prevBat + 20 && this.prevBat < 50) this.say(g, "batnew", true);
+    else if (p.battery <= 0 && this.prevBat > 0) this.say(g, "bat0", true);
+    else if (p.battery < 15 && p.battery > 0) this.say(g, "bat2");
+    else if (p.battery < 35 && p.battery >= 15) this.say(g, "bat1");
+    this.prevBat = p.battery;
+    // Cansancio
+    if (p.stamina < 18) { if (this.say(g, this.tiredAlt ? "tired2" : "tired1")) this.tiredAlt ^= 1; }
+    // Esconderse y miedo
+    if (p.hidden && !this.prevHidden) this.say(g, "hide");
+    this.prevHidden = p.hidden;
+    if (g.proximity > 0.55) this.say(g, "near");
+    if (g.static > 70) this.say(g, "fear");
+    // Persecucion
+    const chase = !g.dormant && g.slenders.some((s) => s.state === "chase");
+    if (chase) { this.chasing += dt; if (!this.wasChase) this.say(g, "chase", true); this.lowT = 0; }
+    else { this.lowT += dt; if (this.wasChase && this.chasing > 4 && this.lowT > 6) { this.say(g, "safe"); this.chasing = 0; } if (this.lowT > 6) this.chasing = 0; }
+    this.wasChase = chase;
+    // Quieto mucho rato
+    if (p.moving) this.idle = 0; else this.idle += dt;
+    if (this.idle > 22) { this.say(g, "idle"); this.idle = 0; }
+  },
+};
+
 const TDWorld = {
   night: -1, prof: null, t: 0, drops: [], embers: [], motes: [], flies: [], blobs: [],
   ghosts: [], flash: 0, thunderIn: -1, burning: new Set(), burnList: [], timers: {}, pulseT: 0,
@@ -146,6 +214,8 @@ const TDWorld = {
     this.night = i; this.prof = this.PROFILES[i] || null; this.t = 0; this.ghosts = []; this.flash = 0; this.thunderIn = -1;
     this.drops = []; this.embers = []; this.motes = []; this.flies = []; this.blobs = [];
     this.timers = {}; this.pulseT = 0; this.burning = new Set(); this.burnList = [];
+    TDBark.reset();
+    if (i === 3) TDBark.later("rain", 16);
     const p = this.prof;
     Sound.setRain(p && p.rain ? p.rain : 0);
     if (!p) return;
@@ -178,7 +248,7 @@ const TDWorld = {
     const p = this.prof;
     this.t += dt;
     if (this.flash > 0) this.flash -= dt * 1.6;
-    if (this.thunderIn >= 0 && (this.thunderIn -= dt) < 0) { this.thunderIn = -1; Sound.thunder(p && p.rain >= 1 ? 0.8 : 0.45); }
+    if (this.thunderIn >= 0 && (this.thunderIn -= dt) < 0) { this.thunderIn = -1; Sound.thunder(p && p.rain >= 1 ? 0.8 : 0.45); TDBark.later("thunder", 1.2); }
     const pl = g.player, W = g.W, H = g.H;
     // Zonas de luz: nada del bosque entra donde hay fuego o luz encendida
     for (const pr of TDLevel.props) {
@@ -191,12 +261,14 @@ const TDWorld = {
       if (gh.lure && !g.dormant) for (const s of g.slenders) if (s.state !== "chase") s.lureTo(gh.x, gh.y, dt);
     }
     this.ghosts = this.ghosts.filter((gh) => gh.t > 0);
+    TDBark.update(g, dt);
     if (!p) return;
     // Sonidos al azar (pan al azar para que vengan de un lado)
     for (const [k, a, b, vol] of (p.sounds || [])) {
       if ((this.timers[k] -= dt) <= 0) {
         this.timers[k] = a + Math.random() * (b - a);
         Sound[k]((Math.random() * 2 - 1) * 0.9, vol);
+        if (k === "wolf") TDBark.later("wolf", 4.5);
       }
     }
     if (p.thunder && (this.timers.thunder -= dt) <= 0) {
@@ -216,6 +288,7 @@ const TDWorld = {
     if (fire && fd < 380 && Math.random() < dt * (3 + (1 - fd / 380) * 6)) {
       Sound.crackle(Math.max(-1, Math.min(1, (fire.x - pl.x) / 300)), 0.25 + 0.75 * (1 - fd / 380));
     }
+    if (p.fireTrees && fire && fd < 260) TDBark.say(g, "fire");
     // Latido del bosque (Noche 5)
     if (p.pulse && (this.pulseT -= dt) <= 0) {
       this.pulseT = 1.15; Sound.thump(0.2);

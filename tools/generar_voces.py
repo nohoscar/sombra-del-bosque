@@ -73,6 +73,23 @@ LINEAS = {
     "e_5": (ALEX, "[en voz baja, cansado, en paz] Esa mañana, Tommy salió del bosque. [pausa] El bosque guardó silencio. [pausa larga] [voz quebrada] Y yo... aprendí a no tener miedo."),
     "e_6": (TOMMY, "[infantil, alegre] Papá, mira. Dibujé al señor que me cuida."),
     "e_7": (PAPA, "[voz quebrada, en un susurro] Es un niño... alto. [pausa] Con sudadera verde. [pausa larga] [llorando, sonriendo] Gracias, Alex."),
+    # Alex habla solo durante el juego (frases cortas)
+    "b_bat1": (ALEX, "[en voz baja, preocupado] Se me está acabando la pila... [pausa] hay que cuidarla."),
+    "b_bat2": (ALEX, "[nervioso, susurrando] La luz está muy débil. No voy a ver nada."),
+    "b_bat0": (ALEX, "[asustado, susurrando] Se apagó... [pausa] Tommy, aguanta."),
+    "b_batnew": (ALEX, "[aliviado, en voz baja] Una pila. Gracias a quien la dejó."),
+    "b_tired1": (ALEX, "[jadeando] No puedo más... [pausa] necesito respirar."),
+    "b_tired2": (ALEX, "[jadeando, agotado] Las piernas me tiemblan..."),
+    "b_hide": (ALEX, "[susurrando, conteniendo el aliento] Shhh... ni respirar."),
+    "b_near": (ALEX, "[susurrando, con miedo] Está cerca. [pausa] Lo siento en la nuca."),
+    "b_fear": (ALEX, "[temblando, susurrando] Calma, Alex... [pausa] no es real. No es real."),
+    "b_chase": (ALEX, "[gritando, jadeando] ¡Corre! ¡Corre!"),
+    "b_safe": (ALEX, "[jadeando, aliviado] Creo que lo perdí... [pausa] por ahora."),
+    "b_idle": (ALEX, "[en voz baja, decidido] Tengo que seguir. Tommy me necesita."),
+    "b_wolf": (ALEX, "[en voz baja] Lobos... [pausa] lo que faltaba."),
+    "b_thunder": (ALEX, "[sobresaltado] ¡Ese trueno! [pausa] Casi me da un infarto."),
+    "b_fire": (ALEX, "[asombrado, susurrando] Todo está ardiendo... [pausa] y no hay humo."),
+    "b_rain": (ALEX, "[en voz baja] Llueve a cántaros. Perfecto."),
 }
 
 H = {"xi-api-key": clave(), "Content-Type": "application/json"}
