@@ -132,6 +132,9 @@ const TDBark = {
     thunder: "¡Ese trueno! Casi me da un infarto.",
     fire: "Todo esta ardiendo... y no hay humo.",
     rain: "Llueve a cantaros. Perfecto.",
+    llorona: "Ese llanto... no la mires. Quedate quieto.",
+    jeff: "¿Quien es ese...? ¡Esta sonriendo!",
+    jeffgone: "Se fue... riendose.",
   },
   // Cuanto esperar para repetir cada frase (0 = una sola vez por noche)
   GAP: { batnew: 20, tired1: 50, tired2: 50, hide: 40, near: 70, fear: 90, chase: 60, safe: 60, idle: 55 },

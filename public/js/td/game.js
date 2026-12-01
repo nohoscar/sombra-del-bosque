@@ -46,6 +46,7 @@ class TDGame {
     this.state = "playing";
     Story.start(this, i);
     TDWorld.start(this, i);
+    TDEntities.start(this, i);
     this._cpKey = null;
     this._applyCheckpoint(i);
   }
@@ -126,6 +127,8 @@ class TDGame {
     Story.update(this, dt);
     if (this.state !== "playing") return;
     TDWorld.update(this, dt);
+    TDEntities.update(this, dt);
+    if (this.state !== "playing") return;
     if (this.subtitle && (this.subtitle.t -= dt) <= 0) this.subtitle = null;
     if (this.hintMsg && (this.hintMsg.t -= dt) <= 0) this.hintMsg = null;
     for (const a of this.apparitions) { a.t -= dt; a.flicker += dt; }
@@ -659,6 +662,7 @@ class TDGame {
     for (const pr of TDLevel.props) if (pr.kind === "baliza") items.push({ y: pr.y + 14, fn: () => this._drawBaliza(ctx, pr) });
     for (const pr of TDLevel.props) if (pr.kind === "fogata") items.push({ y: pr.y + 14, fn: () => this._drawFogata(ctx, pr) });
     TDWorld.sprites(items, ctx, this);
+    TDEntities.sprites(items, ctx);
     for (const pr of TDLevel.props) if (pr.kind === "cabana") items.push({ y: (pr.tile.r + 1) * TDLevel.TILE, fn: () => this._drawCabana(ctx, pr) });
     if (!map || (TDLevel.def && TDLevel.def.exitSprite)) items.push({ y: TDLevel.exit.y + 22, fn: () => this._drawExit(ctx) });
     items.push({ y: this.player.y + 15, fn: () => this.player.draw(ctx) });
