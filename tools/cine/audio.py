@@ -1,7 +1,7 @@
 """Audio de la apertura: voces del juego + ambiente + pasos + sustos, hechos con numpy.
 
 Uso (desde tools/cine):  python audio.py
-Lee out/apertura_mudo.mp4 y escribe out/apertura.wav y out/apertura.mp4 (con audio).
+Escribe out/apertura.wav. Despues: python opening.py render
 """
 import math
 import os
@@ -183,11 +183,4 @@ with wave.open(wav, "wb") as w:
     w.setframerate(SR)
     w.writeframes((mix * 32767).astype("<i2").tobytes())
 
-mudo = os.path.join(OUT, "apertura_mudo.mp4")
-if os.path.exists(mudo):
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", mudo, "-i", wav, "-c:v", "libx264", "-preset", "slow", "-crf", "27", "-pix_fmt", "yuv420p", "-c:a", "aac",
-                    "-b:a", "192k", "-shortest", "-movflags", "+faststart", os.path.join(OUT, "apertura.mp4")], check=True)
-    print("apertura.mp4 listo")
-else:
-    print("falta apertura_mudo.mp4; solo se hizo el wav")
-
+print("apertura.wav listo")

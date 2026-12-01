@@ -379,36 +379,66 @@ Cinematic._stoneCircle = function (ctx, cx, y, rx, names) {
 // Si el video no carga, la escena se salta sola y el juego sigue.
 Cinematic._vid = null;
 Cinematic._vidFailed = false;
+Cinematic._videoSrc = function (sc, q) { return sc.video.replace("{q}", q); };
+// La calidad sale de Settings (auto / 576 / 720 / 1080). Si ese archivo no existe, prueba con 576.
 Cinematic._startVideo = function (sc) {
   this._stopVideo();
+  this._vidFailed = false;
+  let q = "576";
+  try { q = Settings.videoQualityNow(); } catch (e) {}
   const v = document.createElement("video");
-  v.src = sc.video;
   v.playsInline = true;
   v.preload = "auto";
   v.volume = 1;
-  v.onerror = () => { this._vidFailed = true; };
-  this._vidFailed = false;
+  if (v.style) v.style.cssText = "position:fixed;z-index:50;pointer-events:none;background:#000;object-fit:contain;opacity:0;";
+  let fallback = (q === "576");
+  v.onerror = () => {
+    if (v !== this._vid) return;
+    if (!fallback) { fallback = true; v.src = this._videoSrc(sc, "576"); this._tryPlay(v, true); }
+    else this._vidFailed = true;
+  };
+  v.src = this._videoSrc(sc, q);
   this._vid = v;
+  // Se muestra como video de pantalla completa sobre el juego (conserva toda la resolucion)
+  try { if (document.body && document.body.appendChild) document.body.appendChild(v); } catch (e) {}
+  this._tryPlay(v, false);
+};
+Cinematic._tryPlay = function (v, switching) {
+  v._switching = !!switching;
   try {
     const p = v.play();
-    if (p && p.catch) p.catch(() => { this._vidFailed = true; });
+    if (p && p.then) p.then(() => { v._switching = false; });
+    if (p && p.catch) p.catch(() => { if (!v._switching && v === this._vid) this._vidFailed = true; v._switching = false; });
   } catch (e) { this._vidFailed = true; }
 };
 Cinematic._stopVideo = function () {
-  if (this._vid) {
-    try { this._vid.pause(); this._vid.removeAttribute("src"); this._vid.load(); } catch (e) {}
-    this._vid = null;
-  }
+  const v = this._vid;
+  if (!v) return;
+  this._vid = null;
+  try {
+    v.pause(); v.removeAttribute("src"); v.load();
+    if (v.parentNode) v.parentNode.removeChild(v);
+  } catch (e) {}
 };
 Cinematic._videoDone = function () {
   return this._vidFailed || (this._vid && this._vid.ended);
 };
 Cinematic._drawVideo = function (ctx, W, H) {
   const v = this._vid;
-  if (v && v.readyState >= 2) ctx.drawImage(v, 0, 0, W, H);
+  if (!v) return;
+  if (v.parentNode) {
+    const c = document.getElementById("game");
+    if (c && c.getBoundingClientRect) {
+      const r = c.getBoundingClientRect(), st = v.style;
+      st.left = r.left + "px"; st.top = r.top + "px"; st.width = r.width + "px"; st.height = r.height + "px";
+    }
+    v.style.opacity = String(Math.max(0, 1 - this.fade));   // los fundidos de entrada y salida
+  } else if (v.readyState >= 2) {
+    ctx.drawImage(v, 0, 0, W, H);
+  }
 };
 Cinematic.OPENING = [{
-  video: "video/apertura.mp4",
+  video: "video/apertura_{q}.mp4",
   raw: true,       // el video ya trae viñeta, barras y subtitulos
   hold: 60,
   draw(ctx, t, W, H) { Cinematic._drawVideo(ctx, W, H); },

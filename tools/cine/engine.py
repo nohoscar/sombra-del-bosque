@@ -200,7 +200,7 @@ _font_cache = {}
 
 
 def text_layer(text, size, italic=False, width=W):
-    key = (text, size, italic)
+    key = (text, size, italic, width)
     if key in _font_cache:
         return _font_cache[key]
     font = ImageFont.truetype(FONT_SERIF_I if italic else FONT_SERIF, size)
@@ -216,19 +216,28 @@ def text_layer(text, size, italic=False, width=W):
 
 
 def put_text(frame, text, y, size=26, alpha=1.0, italic=True, color=(232, 228, 214)):
+    """Escribe texto centrado. Funciona a cualquier resolucion: y y size se dan en la base de 1024x576."""
     if alpha <= 0:
         return
-    m = text_layer(text, size, italic)
+    s = frame.shape[1] / W
+    m = text_layer(text, int(round(size * s)), italic, frame.shape[1])
     h = m.shape[0]
-    y0 = int(y)
+    y0 = int(y * s)
     y1 = min(frame.shape[0], y0 + h)
     if y1 <= y0:
         return
     a = (m[:y1 - y0] * alpha)[..., None]
     # sombra suave para que se lea sobre cualquier cosa
-    sh = cv2.GaussianBlur(m[:y1 - y0], (0, 0), 3)[..., None] * alpha * 0.8
+    sh = cv2.GaussianBlur(m[:y1 - y0], (0, 0), 3 * s)[..., None] * alpha * 0.8
     frame[y0:y1] = frame[y0:y1] * (1 - sh)
     frame[y0:y1] = frame[y0:y1] * (1 - a) + np.array(color, np.float32) * a
+
+
+def upscale(img_u8, s):
+    """Sube la imagen a otra resolucion (lanczos). El grano y la vineta ya vienen incluidos."""
+    if abs(s - 1.0) < 1e-6:
+        return img_u8
+    return cv2.resize(img_u8, (int(round(W * s)), int(round(H * s))), interpolation=cv2.INTER_LANCZOS4)
 
 
 # ---------------------------------------------------------------- acabado
@@ -272,9 +281,10 @@ def camera(frame, zoom=1.0, cx=0.5, cy=0.5):
 
 # ---------------------------------------------------------------- video
 class Video:
-    def __init__(self, path, audio=None, crf=18):
+    def __init__(self, path, audio=None, crf=18, scale=1.0):
+        w, h = int(round(W * scale)), int(round(H * scale))
         cmd = ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24",
-               "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"]
+               "-s", f"{w}x{h}", "-r", str(FPS), "-i", "-"]
         if audio:
             cmd += ["-i", audio]
         cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", str(crf), "-pix_fmt", "yuv420p"]

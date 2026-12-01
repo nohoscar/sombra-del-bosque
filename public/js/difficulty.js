@@ -5,6 +5,26 @@ const Settings = {
     this.lessFlash = !!v;
     try { localStorage.setItem("sombra_menos_destellos", v ? "1" : "0"); } catch (e) {}
   },
+
+  // Calidad de las cinematicas en video: auto | 576 | 720 | 1080
+  videoQuality: (() => { try { return localStorage.getItem("sombra_video") || "auto"; } catch (e) { return "auto"; } })(),
+  VIDEO_STEPS: ["auto", "576", "720", "1080"],
+  cycleVideoQuality() {
+    const i = this.VIDEO_STEPS.indexOf(this.videoQuality);
+    this.videoQuality = this.VIDEO_STEPS[(i + 1) % this.VIDEO_STEPS.length];
+    try { localStorage.setItem("sombra_video", this.videoQuality); } catch (e) {}
+    return this.videoQuality;
+  },
+  // Calidad real a usar: en "auto" depende del tamaño del canvas en pantalla
+  videoQualityNow() {
+    if (this.videoQuality !== "auto") return this.videoQuality;
+    let h = 576;
+    try {
+      const c = document.getElementById("game");
+      h = (c.getBoundingClientRect().height || 576) * (window.devicePixelRatio || 1);
+    } catch (e) {}
+    return h >= 900 ? "1080" : h >= 650 ? "720" : "576";
+  },
 };
 
 // Sistema de dificultad. Multiplicadores que afectan al enemigo, la batería y el miedo.

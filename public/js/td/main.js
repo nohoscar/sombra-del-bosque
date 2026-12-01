@@ -47,6 +47,9 @@ window.addEventListener("load", () => {
   // Menos destellos: para quien es sensible a las luces que parpadean
   const refreshFlash = () => { $("flash-current").textContent = Settings.lessFlash ? "MENOS" : "NORMAL"; };
   $("flash-toggle").addEventListener("click", () => { Settings.setLessFlash(!Settings.lessFlash); refreshFlash(); });
+  const refreshVideo = () => { $("video-current").textContent = Settings.videoQuality === "auto" ? "AUTO" : Settings.videoQuality + "p"; };
+  $("video-toggle").addEventListener("click", () => { Settings.cycleVideoQuality(); refreshVideo(); });
+  refreshVideo();
   refreshFlash();
   document.querySelectorAll(".panel-back").forEach((b) => b.addEventListener("click", closePanels));
   const backToMenu = () => { closePanels(); show(startScreen); refreshContinue(); Sound.menuStart(); };

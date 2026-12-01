@@ -7,8 +7,9 @@ Sigue la narracion que ya existe (op_1, op_2, op_3):
 
 Uso (desde tools/cine):
   python opening.py still    -> cuadros de prueba en out/still_*.png
-  python opening.py render   -> out/apertura_mudo.mp4  (sin audio)
-Luego:  python audio.py   y   python mezcla.py   (ver mezcla.py)
+  python audio.py                -> out/apertura.wav (primero)
+  python opening.py render       -> out/apertura_576.mp4, _720.mp4, _1080.mp4 (con audio)
+  python opening.py render 576   -> solo esa calidad
 """
 import math
 import os
@@ -184,15 +185,25 @@ for _sh in SHOTS:
 TOTAL = _s
 
 
-def frames():
+QUALITIES = {576: 1.0, 720: 1280 / 1024, 1080: 1920 / 1024}
+CRF = {576: 26, 720: 25, 1080: 24}
+
+
+def frames(scales):
+    """Cada cuadro se dibuja una vez y se entrega en todas las resoluciones pedidas."""
     for shot in SHOTS:
         n = int(shot.dur * FPS)
         for i in range(n):
             t = i / FPS
             f = shot.frame(t).astype(np.float32)
-            shot.caption(f, t)
             fade = E.smooth(t / 0.7) * (1 - E.smooth((t - (shot.dur - 0.6)) / 0.6))
-            yield E.finish(f, t, fade=fade)
+            base = E.finish(f, t, fade=fade)
+            out = {}
+            for q, sc in scales.items():
+                fl = E.upscale(base, sc).astype(np.float32)
+                shot.caption(fl, t)      # el texto se dibuja ya a la resolucion final: queda nitido
+                out[q] = np.clip(fl, 0, 255).astype(np.uint8)
+            yield out
 
 
 def still():
@@ -211,10 +222,16 @@ if __name__ == "__main__":
     if mode == "still":
         still()
     else:
-        v = E.Video(os.path.join(OUT, "apertura_mudo.mp4"))
-        for fr in frames():
-            v.write(fr)
-        v.close()
+        wav = os.path.join(OUT, "apertura.wav")
+        if not os.path.exists(wav):
+            sys.exit("Primero corre: python audio.py")
+        pedidas = {int(x): QUALITIES[int(x)] for x in sys.argv[2:]} if len(sys.argv) > 2 else dict(QUALITIES)
+        vids = {q: E.Video(os.path.join(OUT, f"apertura_{q}.mp4"), audio=wav, crf=CRF[q], scale=sc) for q, sc in pedidas.items()}
+        for fr in frames(pedidas):
+            for q, img in fr.items():
+                vids[q].write(img)
+        for v in vids.values():
+            v.close()
     print("listo", round(TOTAL, 1), "s", [round(s, 1) for s in STARTS])
 
 
