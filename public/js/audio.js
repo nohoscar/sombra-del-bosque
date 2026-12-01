@@ -153,6 +153,7 @@ const Sound = {
       const hb = ctx.createBiquadFilter(); hb.type = "highpass"; hb.frequency.value = 2500;
       hiss.connect(hb); hb.connect(hg); hg.connect(this.master);
       hiss.start(t); hiss.stop(t + src.buffer.duration + 0.3);
+      this._hiss = hiss;
     }
     const g = ctx.createGain(); g.gain.value = this._GAIN[key] ?? 1.0;
     const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
@@ -172,13 +173,18 @@ const Sound = {
     }
     src.start(t);
     this._voiceSrc = src;
+    this._voiceKey = key;
     return src.buffer.duration;
   },
 
   stopVoice() {
     if (this._voiceSrc) { try { this._voiceSrc.stop(); } catch (e) {} this._voiceSrc = null; }
+    if (this._hiss) { try { this._hiss.stop(); } catch (e) {} this._hiss = null; }   // el siseo de cinta tambien
+    this._voiceKey = null;
     if (this._musicBus && this.ctx) this._musicBus.gain.setTargetAtTime(1, this.ctx.currentTime, 0.4);
   },
+  // Corta la voz solo si es esa (por ejemplo, la de una nota que acabas de cerrar)
+  stopVoiceIf(key) { if (key && this._voiceKey === key) this.stopVoice(); },
 
   _crunch() {
     if (this.__crunch) return this.__crunch;

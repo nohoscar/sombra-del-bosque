@@ -206,6 +206,7 @@ const TDWorld = {
   // ---- Tareas (props con E sostenido) ----
   TASKS: {
     fusible: { hold: 0.6, label: "Tomando fusible" },
+    bombilla: { hold: 0.9, label: "Tomando la bombilla" },
     caja: { hold: 1.4, label: "Colocando fusibles", lit: true, safe: 260 },
     antena: { hold: 3.2, label: "Llamando por radio", noisy: true },
     piedra: { hold: 2.0, label: "Rompiendo la piedra", noisy: true },
@@ -461,6 +462,16 @@ const TDWorld = {
       ctx.fillStyle = gr; ctx.fillRect(x - 26, y - 26, 52, 52);
       ctx.fillStyle = "#cfc9b8"; ctx.fillRect(x - 3, y - 9, 6, 16);
       ctx.fillStyle = "#e8b53a"; ctx.fillRect(x - 4, y - 11, 8, 4); ctx.fillRect(x - 4, y + 5, 8, 3);
+    } else if (pr.kind === "bombilla") {
+      if (done) { ctx.restore(); return; }
+      const k = 0.65 + 0.35 * Math.sin(t * 2.4 + x);
+      ctx.globalCompositeOperation = "lighter";
+      const gr = ctx.createRadialGradient(x, y - 6, 2, x, y - 6, 70);
+      gr.addColorStop(0, `rgba(255,236,150,${0.55 * k})`); gr.addColorStop(1, "rgba(255,236,150,0)");
+      ctx.fillStyle = gr; ctx.fillRect(x - 70, y - 76, 140, 140);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.fillStyle = "rgba(255,244,190,0.95)"; ctx.beginPath(); ctx.ellipse(x, y - 8, 7, 9, 0, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = "#8a8f98"; ctx.fillRect(x - 4, y, 8, 6);
     } else if (pr.kind === "caja") {
       ctx.fillStyle = "#3b3f45"; ctx.fillRect(x - 5, y - 4, 10, 22);
       ctx.fillStyle = "#5d636b"; ctx.fillRect(x - 17, y - 34, 34, 34);

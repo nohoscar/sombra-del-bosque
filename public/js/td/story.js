@@ -147,10 +147,11 @@ const Story = {
       onNote(g, S) {
         const got = TDLevel.notes.filter((n) => n.collected).length;
         if (got >= 2) S.flags.avistar = true;
-        if (got === TDLevel.notes.length) S.after(1, () => g.hint("Busca la baliza del sendero", 4));
+        if (got === TDLevel.notes.length) S.after(1, () => g.hint("La baliza no tiene bombilla. Busca algo que brille entre los pinos.", 6));
       },
       // La baliza: ilumina el camino a la salida... y le avisa que estas aqui
       onProp(g, S, pr) {
+        if (pr.kind === "bombilla") { Sound.hit(); g.say("La bombilla de la baliza. Ahora a prenderla... aunque el me va a ver.", 5); return; }
         if (pr.kind !== "baliza") return;
         Sound.hit();
         g.static = Math.min(100, g.static + 20);
@@ -163,6 +164,7 @@ const Story = {
         const left = TDLevel.notes.filter((n) => !n.collected).length;
         if (left) return `Sigue las huellas de Tommy (${TDLevel.notes.length - left}/${TDLevel.notes.length})`;
         const bz = TDLevel.props.find((q) => q.kind === "baliza");
+        if (!TDWorld.count("bombilla")) return "Encuentra la bombilla de la baliza";
         if (bz && !bz.lit) return "Prende la baliza del sendero";
         return "Sigue el camino iluminado hasta la salida";
       },
@@ -170,6 +172,7 @@ const Story = {
         const left = TDLevel.notes.filter((n) => !n.collected).length;
         if (left) return `Faltan ${left} nota(s)`;
         const bz = TDLevel.props.find((q) => q.kind === "baliza");
+        if (!TDWorld.count("bombilla")) return "Esta muy oscuro. A la baliza le falta la bombilla.";
         if (bz && !bz.lit) return "Esta muy oscuro. Prende la baliza primero.";
         return null;
       },
@@ -382,3 +385,4 @@ const Story = {
     },
   },
 };
+

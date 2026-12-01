@@ -554,7 +554,7 @@ const TDLevel = {
       outroVoice: "n1_tommy",
       cols: 44, rows: 28, density: 0.045, gens: 0, scene: "sendero",
       river: { bridge: 0.6 },
-      props: [{ kind: "baliza", at: [0.74, 0.7] }],
+      props: [{ kind: "baliza", at: [0.74, 0.7] }, { kind: "bombilla", at: [0.2, 0.86] }],
       slenders: [{ speed: 100, viewDist: 300, persistence: 0.55 }],
       notes: [
         { kind: "aviso", title: "AVISO DEL PARQUE (tachado)", text: "PROHIBIDO EL PASO PASADO EL ANOCHECER.\n\n[grabado con navaja]: 'no sirve. el no usa el sendero.'" },
