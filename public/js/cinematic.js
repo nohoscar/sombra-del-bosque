@@ -786,3 +786,12 @@ Cinematic.INTERLUDES = {
   5: Cinematic._videoScene("n5"),
 };
 Cinematic.ENDING = Cinematic._videoScene("ending");
+
+// Final bueno (caja de musica completa) y muertes en video segun quien te atrapa
+Cinematic.ENDING_GOOD = Cinematic._videoScene("ending_bueno");
+Cinematic.DEATHS = {
+  esbelto: Cinematic._videoScene("muerte_esbelto"),
+  llorona: Cinematic._videoScene("muerte_llorona"),
+  jeff: Cinematic._videoScene("muerte_jeff"),
+};
+Cinematic.deathScene = function (cause) { return this.DEATHS[cause] || this.DEATHS.esbelto; };

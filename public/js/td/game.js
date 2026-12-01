@@ -434,6 +434,7 @@ class TDGame {
   resumeFromNote() { if (this.state === "note") this.state = "playing"; }
 
   _lose() {
+    this.deathBy = (typeof TDEntities !== "undefined" && TDEntities.cause) ? TDEntities.cause(this) : "esbelto";
     this.state = "gameover"; Sound.stinger(); Sound.stopReading(); Sound.stopAmbience();
     this._emit("gameover", { night: this.night + 1 });
   }

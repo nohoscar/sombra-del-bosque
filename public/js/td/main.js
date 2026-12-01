@@ -90,7 +90,10 @@ window.addEventListener("load", () => {
     { label: "Apertura", run: playCine(Cinematic.OPENING) },
     ...[1, 2, 3, 4, 5].map((n) => ({ label: `Antes de la Noche ${n}`, run: playCine(Cinematic.INTERLUDES[n]) })),
     { label: "Final triste", run: playCine(Cinematic.ENDING) },
-    { label: "Muerte", run: playCine(Cinematic.DEATH) },
+    { label: "Final bueno", run: playCine(Cinematic.ENDING_GOOD) },
+    { label: "Muerte: el Esbelto", run: playCine(Cinematic.DEATHS.esbelto) },
+    { label: "Muerte: La Llorona", run: playCine(Cinematic.DEATHS.llorona) },
+    { label: "Muerte: Jeff", run: playCine(Cinematic.DEATHS.jeff) },
   ]);
 
   // Saltar cinematicas: boton (celular y PC), Esc en PC, y un toque en la pantalla pasa a la siguiente escena
@@ -215,17 +218,18 @@ window.addEventListener("load", () => {
   });
   $("beta-end-btn").addEventListener("click", () => { hide($("beta-end")); backToMenu(); });
   game.on("gameover", (d) => {
-    Cinematic.play(Cinematic.DEATH, () => {
+    Cinematic.play(Cinematic.deathScene(game.deathBy), () => {
       gameoverText.textContent = `Caiste en ${TDLevel.getInfo(d.night - 1).label}. El bosque te reclamo, como a los demas.`;
       show(gameoverScreen);
     });
   });
   game.on("win", () => {
-    Cinematic.play(Cinematic.ENDING, () => { winText.textContent = TDLevel.finalText; show(winScreen); });
+    const good = TDPieces.complete();   // con la caja completa: final bueno
+    Cinematic.play(good ? Cinematic.ENDING_GOOD : Cinematic.ENDING, () => { winText.textContent = good ? TDLevel.finalTextGood : TDLevel.finalText; show(winScreen); });
   });
 
   // Botones
-  $("start-btn").addEventListener("click", () => { hide(startScreen); Sound.menuStop(); game.clearCheckpoint(); Cinematic.play(Cinematic.OPENING, () => showNightIntro(0)); });
+  $("start-btn").addEventListener("click", () => { hide(startScreen); Sound.menuStop(); game.clearCheckpoint(); TDPieces.clear(); Cinematic.play(Cinematic.OPENING, () => showNightIntro(0)); });
   continueBtn.addEventListener("click", () => { hide(startScreen); Sound.menuStop(); showNightIntro(loadProgress()); });
   $("retry-btn").addEventListener("click", () => { hide(gameoverScreen); game.retry(); });
   nightBtn.addEventListener("click", () => Sound.stopVoice());
@@ -364,6 +368,7 @@ window.addEventListener("load", () => {
     Cinematic.play(Cinematic.titleCard({ label: "NOCHE 2 DE 5", title: "El Campamento", text: TDLevel._defs[2].intro, stamp: STAMPS[2] }), () => {});
   }
 });
+
 
 
 

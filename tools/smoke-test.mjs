@@ -28,9 +28,9 @@ const sandbox = {
 };
 vm.createContext(sandbox);
 const src = files.map((f) => readFileSync(path.join(ROOT, f), "utf8")).join("\n;\n") +
-  "\n;globalThis.__api = { Input, TDLevel, TDGame, Story, Sound, Cinematic, TDEntities };";
+  "\n;globalThis.__api = { Input, TDLevel, TDGame, Story, Sound, Cinematic, TDEntities, TDPieces };";
 vm.runInContext(src, sandbox, { filename: "juego.js" });
-const { Input, TDLevel, TDGame, Story, Cinematic, TDEntities } = sandbox.__api;
+const { Input, TDLevel, TDGame, Story, Cinematic, TDEntities, TDPieces } = sandbox.__api;
 
 let fails = 0;
 const ok = (cond, msg) => { console.log((cond ? "  OK   " : "  FALLO ") + msg); if (!cond) fails++; };
@@ -224,7 +224,7 @@ console.log("\nNOCHES 3-5: TAREAS Y CLIMA");
 
   // NOCHE 3
   game.clearCheckpoint(); game.beginNight(3); reach("N3");
-  ok(game.dormant && TDLevel.props.length === 5, "N3: el Esbelto duerme y hay 5 tareas");
+  ok(game.dormant && TDLevel.props.length === 6, "N3: el Esbelto duerme y hay 6 cosas (5 tareas y una pieza)");
   const fus = TDLevel.props.filter((q) => q.kind === "fusible"), caja = TDLevel.props.find((q) => q.kind === "caja"), ant = TDLevel.props.find((q) => q.kind === "antena");
   hold(caja, 2); ok(!caja.done, "N3: la caja no funciona sin fusibles");
   hold(ant, 4); ok(!ant.done, "N3: la antena no funciona sin luz");
@@ -327,6 +327,26 @@ console.log("\nMANDO");
   delete sandbox.navigator; game.dormant = false;
 }
 
+console.log("\nCAJA DE MUSICA (5 piezas)");
+{
+  TDPieces.clear(); ok(TDPieces.count() === 0, "empieza sin piezas");
+  const _sj2 = TDEntities.spawnJeff; TDEntities.spawnJeff = () => false;
+  for (let i = 1; i <= 5; i++) {
+    game.clearCheckpoint(); game.beginNight(i); game.dormant = true;
+    const pc = TDLevel.props.find((q) => q.kind.startsWith("pieza_"));
+    ok(!!pc, `Noche ${i}: hay una pieza escondida (${pc && pc.kind})`);
+    const s0 = TDLevel.tileAtPx(TDLevel.start.x, TDLevel.start.y);
+    ok(TDLevel.findPath(s0.c, s0.r, pc.tile.c, pc.tile.r) !== null, `Noche ${i}: la pieza se alcanza`);
+    tp(pc.x, pc.y + 20); step(2); Input.press("interact"); step(70); Input.release("interact"); step(2);
+    ok(pc.done && TDPieces.count() === i, `Noche ${i}: se toma la pieza (${TDPieces.count()}/5)`);
+  }
+  TDEntities.spawnJeff = _sj2;
+  ok(TDPieces.complete(), "con las 5 piezas, la caja esta completa");
+  ok(Story.exitPrompt() === "E: tocar la caja de musica", "en la puerta final se puede tocar la caja");
+  game.beginNight(5); ok(TDLevel.props.find((q) => q.kind === "pieza_bailarina").done, "al volver, la pieza ya tomada no reaparece");
+  TDPieces.clear(); ok(Story.exitPrompt() === "E: abrir la puerta... para Tommy", "sin la caja completa, queda el final triste");
+}
+
 console.log("\nMENU");
 {
   const MS = vm.runInContext("MenuScene", sandbox);
@@ -351,6 +371,8 @@ for (const [name, sc] of [["OPENING", Cinematic.OPENING], ["LETRERO", Cinematic.
 
 console.log(fails ? `\n${fails} FALLO(S)\n` : "\nTodo bien.\n");
 process.exit(fails ? 1 : 0);
+
+
 
 
 

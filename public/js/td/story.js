@@ -44,7 +44,8 @@ const Story = {
   },
   exitPrompt() {
     const s = this.chapters[this.ch];
-    return (s && s.exitPrompt) || "E: escapar";
+    const p = s && s.exitPrompt;
+    return typeof p === "function" ? p.call(s) : (p || "E: escapar");
   },
   // Texto si una tarea aun no se puede hacer (null = si se puede)
   taskNeed(g, pr) {
@@ -370,7 +371,7 @@ const Story = {
         if (n === 3) {
           Sound.hit();
           g.say("'No mires atras, hermano. Corre.'", 3.5, "c5_2");
-          S.after(3.8, () => g.hint("La puerta del amanecer esta abierta. Llega a ella.", 5));
+          S.after(3.8, () => g.hint(TDPieces.complete() ? "Tengo la caja de musica completa. Quiza no tenga que quedarme. Llega a la puerta." : "La puerta del amanecer esta abierta. Llega a ella.", 6));
         }
       },
       goal(g) {
@@ -381,8 +382,9 @@ const Story = {
         const n = TDWorld.count("brasero");
         return n < 3 ? `Faltan ${3 - n} brasero(s)` : null;
       },
-      exitPrompt: "E: abrir la puerta... para Tommy",
+      exitPrompt() { return TDPieces.complete() ? "E: tocar la caja de musica" : "E: abrir la puerta... para Tommy"; },
     },
   },
 };
+
 

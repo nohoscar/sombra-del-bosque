@@ -77,6 +77,12 @@ LINEAS = {
     "w_1": (CONSEJERA, "[susurrando, siniestra, muy cerca del oído] No deberías estar aquí... [pausa] da la vuelta... [pausa] el bosque ya sabe tu nombre..."),
     "w_2": (PAPA, "[susurro grave, lento, inquietante] Otro más... [pausa] otro niño que no volverá... [pausa] quédate... quédate con nosotros..."),
     "w_3": (CONSEJERA, "[susurrando, aterrada, conteniendo el aliento] Lo escuchas... está cerca... [pausa] no te muevas... no respires... [pausa] no mires..."),
+    # Final bueno (la caja de musica)
+    "g_1": (TOMMY, "[infantil, asombrado, en voz baja] Esa canción... [pausa] mamá la tarareaba."),
+    "g_2": (ALEX, "[con ternura, voz temblorosa] La puerta se abre una sola vez... [pausa] pero nadie dijo que fuera solo para uno."),
+    "g_3": (ALEX, "[en voz baja, sonriendo, con lágrimas] Cruzamos juntos. [pausa] Y el bosque, por primera vez, nos dejó ir."),
+    "g_4": (PAPA, "[voz quebrada, llorando, aliviado] ¡Alex! ¡Tommy! [pausa larga] Mis niños... mis niños."),
+    "g_5": (ALEX, "[en voz baja, en paz] Dejé la caja de música junto a la puerta. [pausa] A veces, de noche, todavía se oye."),
     # La Llorona y Jeff the Killer
     "ll_1": (CONSEJERA, "[llanto desgarrador, lejano, eco] ¡Aaay, mis hijos! [pausa] ¿Dónde están mis hijos?"),
     "ll_2": (CONSEJERA, "[lamento largo y quebrado] ¡Aaaay, mis hijooos!"),
