@@ -99,6 +99,7 @@ window.addEventListener("load", () => {
   // Puerta de entrada: el primer toque despierta el audio y arranca la musica del menu
   const gate = $("tap-gate");
   gate.addEventListener("click", () => { hide(gate); });
+  if (/^#(prueba|beta)/.test(location.hash) && /prueba/.test(location.hash)) hide(gate);   // atajos de prueba: sin puerta
 
   // Lectura de notas letra por letra
   let typeTimer = null, noteTyping = false, currentText = "";
