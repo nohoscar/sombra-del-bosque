@@ -77,7 +77,7 @@ window.addEventListener("load", () => {
       box.appendChild(b);
     });
   };
-  const closeAllPanels = () => { ["panel-chapters", "panel-cines"].forEach((p) => hide($(p))); };
+  const closeAllPanels = () => { ["panel-chapters", "panel-cines", "panel-install"].forEach((p) => hide($(p))); };
   $("chapters-open").addEventListener("click", () => openPanel("panel-chapters"));
   $("cines-open").addEventListener("click", () => openPanel("panel-cines"));
   document.querySelectorAll(".panel-back").forEach((b) => b.addEventListener("click", closeAllPanels));
@@ -103,6 +103,34 @@ window.addEventListener("load", () => {
   // Puerta de entrada: el primer toque despierta el audio y arranca la musica del menu
   const gate = $("tap-gate");
   gate.addEventListener("click", () => { hide(gate); });
+
+  // ---- Instalar como app, pantalla completa y service worker ----
+  const standalone = () => window.matchMedia("(display-mode: fullscreen)").matches || window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const installBtn = $("install-btn"), fsBtn = $("fs-btn");
+  let deferredInstall = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferredInstall = e; if (!standalone()) show(installBtn); });
+  window.addEventListener("appinstalled", () => hide(installBtn));
+  if (isIOS && !standalone()) show(installBtn);
+  installBtn.addEventListener("click", async () => {
+    if (deferredInstall) { deferredInstall.prompt(); try { await deferredInstall.userChoice; } catch (e) {} deferredInstall = null; hide(installBtn); }
+    else openPanel("panel-install");
+  });
+  const fsOk = !!document.documentElement.requestFullscreen && !standalone();
+  if (fsOk) show(fsBtn);
+  const toggleFS = async () => {
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else {
+        await document.documentElement.requestFullscreen({ navigationUI: "hide" });
+        if (screen.orientation && screen.orientation.lock) await screen.orientation.lock("landscape").catch(() => {});
+      }
+    } catch (e) {}
+  };
+  fsBtn.addEventListener("click", toggleFS);
+  document.addEventListener("fullscreenchange", () => { fsBtn.textContent = document.fullscreenElement ? "SALIR DE PANTALLA COMPLETA" : "PANTALLA COMPLETA"; });
+  gate.addEventListener("click", () => { if (("ontouchstart" in window) && fsOk && !document.fullscreenElement) toggleFS(); });
+  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   if (/^#(prueba|beta)/.test(location.hash) && /prueba/.test(location.hash)) hide(gate);   // atajos de prueba: sin puerta
 
   // Lectura de notas letra por letra
@@ -264,11 +292,35 @@ window.addEventListener("load", () => {
   bindBtn("btn-run", "run");
 
   // Bucle principal
+  // ---- Mando: navegar menus con cruceta/palanca, A para elegir ----
+  const PAD_SCREENS = ["tap-gate", "beta-end", "win-screen", "gameover-screen", "pause-screen", "night-screen", "start-screen"];
+  function padMenu() {
+    if (!Input.padUsed || Cinematic.active) return;
+    document.body.classList.add("pad");
+    const act = PAD_SCREENS.map($).find((el) => el && !el.classList.contains("hidden"));
+    if (!act) return;
+    if (act.id === "tap-gate") { if (Input.wasPressed("interact") || Input.wasPressed("pause")) act.click(); return; }
+    const btns = [...act.querySelectorAll("button")].filter((b) => b.offsetParent !== null);
+    if (!btns.length) return;
+    let i = btns.indexOf(document.activeElement);
+    if (Input.wasPressed("navDown")) i = (i + 1) % btns.length;
+    else if (Input.wasPressed("navUp")) i = i <= 0 ? btns.length - 1 : i - 1;
+    else if (Input.wasPressed("interact")) { btns[Math.max(0, i)].click(); return; }
+    else return;
+    btns[i].focus();
+  }
+
   let last = performance.now();
   function loop(now) {
     let dt = (now - last) / 1000; last = now;
     if (dt > 0.05) dt = 0.05;
     Input.update();
+    padMenu();
+    if (Input.wasPressed("pause") && !$("tap-gate").offsetParent) {
+      if (Cinematic.active) Cinematic.skipAll();
+      else if (game.paused) doResume();
+      else if (game.state === "playing") doPause();
+    }
     if (Cinematic.active) { Cinematic.update(dt); Cinematic.draw(ctx, canvas.width, canvas.height); }
     else {
       game.update(dt); game.draw();

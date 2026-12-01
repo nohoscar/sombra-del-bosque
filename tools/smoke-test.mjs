@@ -303,6 +303,21 @@ console.log("\nLA LLORONA Y JEFF");
   ok(stunned || game.state !== "playing", "la luz frena a Jeff");
 }
 
+console.log("\nMANDO");
+{
+  const pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
+  sandbox.navigator = { getGamepads: () => [pad] };
+  game.clearCheckpoint(); game.beginNight(1); game.dormant = true;
+  const x0 = game.player.x; pad.axes[0] = 1; step(60); pad.axes[0] = 0; step(2);
+  ok(game.player.x > x0 + 40, "la palanca mueve a Alex");
+  ok(Input.moveX === 0, "al soltar la palanca, se detiene");
+  pad.buttons[0].pressed = true; Input.update(); ok(Input.wasPressed("interact"), "A = examinar"); pad.buttons[0].pressed = false; Input.update();
+  pad.buttons[2].pressed = true; Input.update(); ok(Input.isDown("flashlight"), "X = linterna"); pad.buttons[2].pressed = false; Input.update();
+  pad.buttons[9].pressed = true; Input.update(); ok(Input.wasPressed("pause"), "Start = pausa"); pad.buttons[9].pressed = false; Input.update();
+  pad.buttons[13].pressed = true; Input.update(); ok(Input.wasPressed("navDown"), "cruceta abajo navega menus"); pad.buttons[13].pressed = false; Input.update();
+  delete sandbox.navigator; game.dormant = false;
+}
+
 console.log("\nMENU");
 {
   const MS = vm.runInContext("MenuScene", sandbox);
