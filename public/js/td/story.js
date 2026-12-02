@@ -127,6 +127,12 @@ const Story = {
         // La gorra solo aparece cuando la baliza ya esta prendida
         const gr = TDLevel.props.find((q) => q.kind === "gorra"), bz0 = TDLevel.props.find((q) => q.kind === "baliza");
         if (gr) gr.hidden = !(bz0 && bz0.lit);
+        // Ruiz desaparece al tomar la primera nota: ya no esta cuando vuelves la vista
+        const ruiz = TDLevel.props.find((q) => q.kind === "ruiz");
+        if (ruiz && !ruiz.hidden && TDLevel.notes.some((n) => n.collected)) {
+          ruiz.hidden = true;
+          if (S.flags.ruiz) S.after(1.2, () => g.say("...Ya no esta. Ni sus huellas.", 3, null));
+        }
         if (p.hidden && !S.flags.arbusto) {
           S.flags.arbusto = true;
           g.say("Aqui no me ve. Creo.", 2.5, "n1_arbusto");
