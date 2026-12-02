@@ -77,6 +77,7 @@ const Story = {
         S.after(8, () => g.hint("Hay luz en la caseta. E: hablar con el guardabosques", 7));
       },
       onProp(g, S, pr) {
+        if (pr.kind === "llave_reja") { S.flags.llave = true; g.say("La llave de la reja. Ya puedo pasar.", 3, null); return; }
         if (pr.kind !== "ruiz") return;
         S.flags.ruiz = true;
         // Conversacion con Ruiz: cada linea espera a que termine la anterior
@@ -97,12 +98,15 @@ const Story = {
         if (!S.flags.ruiz) return "Habla con el guardabosques";
         if (!S.flags.hablado) return "Escucha a Ruiz";
         if (left) return `Mira los carteles (faltan ${left})`;
+        if (!TDWorld.count("llave_reja")) return "Busca la llave de la reja (junto a las bancas)";
         return "Pasa la reja del sendero";
       },
       exitBlock(g, S) {
         if (!S.flags.hablado) return "Alguien esta en la caseta. Habla con el.";
         const left = TDLevel.notes.filter((n) => !n.collected).length;
-        return left ? `Mira los carteles de la entrada (faltan ${left})` : null;
+        if (left) return `Mira los carteles de la entrada (faltan ${left})`;
+        if (!TDWorld.count("llave_reja")) return "La reja tiene candado. La llave debe estar por las bancas.";
+        return null;
       },
     },
 
@@ -265,6 +269,12 @@ const Story = {
           S.after(0.5, () => g.hint("FIN DEL ACTO 1", 5));
           return;
         }
+        if (pr.kind === "farola") {
+          const k = TDWorld.count("farola"), n = TDWorld.total("farola");
+          g.hint(k < n ? `Farol encendido (${k}/${n})` : "Los tres faroles encendidos. Hay corriente en la baliza.", 4);
+          if (k >= n) S.after(1.2, () => g.say("Ahora si. La baliza deberia tener corriente.", 3.5, null));
+          return;
+        }
         if (pr.kind === "bombilla") { Sound.hit(); g.say("La bombilla de la baliza. Ahora a prenderla... aunque el me va a ver.", 5); return; }
         if (pr.kind !== "baliza") return;
         S.after(8, () => g.hint("Algo cuelga de un pino, cerca del camino.", 6));
@@ -278,6 +288,7 @@ const Story = {
       goal(g) {
         const left = TDLevel.notes.filter((n) => !n.collected).length;
         if (left) return `Sigue las huellas de Tommy (${TDLevel.notes.length - left}/${TDLevel.notes.length})`;
+        if (TDWorld.count("farola") < TDWorld.total("farola")) return `Enciende los faroles del parque (${TDWorld.count("farola")}/${TDWorld.total("farola")})`;
         const bz = TDLevel.props.find((q) => q.kind === "baliza");
         if (!TDWorld.count("bombilla")) return "Encuentra la bombilla de la baliza";
         if (bz && !bz.lit) return "Prende la baliza del sendero";
@@ -288,6 +299,7 @@ const Story = {
       exitBlock(g) {
         const left = TDLevel.notes.filter((n) => !n.collected).length;
         if (left) return `Faltan ${left} nota(s)`;
+        if (TDWorld.count("farola") < TDWorld.total("farola")) return `Faltan faroles por encender (${TDWorld.count("farola")}/${TDWorld.total("farola")})`;
         const bz = TDLevel.props.find((q) => q.kind === "baliza");
         if (!TDWorld.count("bombilla")) return "Esta muy oscuro. A la baliza le falta la bombilla.";
         if (bz && !bz.lit) return "Esta muy oscuro. Prende la baliza primero.";
@@ -343,6 +355,11 @@ const Story = {
         if (got >= 3) { S.flags.llamar = true; if (!S.flags.cap23) { S.flags.cap23 = true; g.hint("2.4  ·  EL LLANTO", 4); } }
       },
       onProp(g, S, pr) {
+        if (pr.kind === "farola") {
+          const k = TDWorld.count("farola"), n = TDWorld.total("farola");
+          g.hint(k < n ? `Lampara encendida (${k}/${n})` : "Las tres lamparas encendidas. El campamento ya no esta a oscuras.", 4);
+          return;
+        }
         const cabs = TDLevel.props.length ? TDLevel.props : g._outside.lvl.props;
         const n = cabs.filter((q) => q.kind === "cabana" && q.checked).length;
         if (n < 4) {
@@ -378,6 +395,7 @@ const Story = {
         const notes = TDLevel.notes.filter((n) => !n.collected).length;
         if (left) return `Revisa las cabanas (${cabs.length - left}/${cabs.length}) y junta las notas`;
         if (notes) return `Junta las notas (faltan ${notes})`;
+        if (TDWorld.count("farola") < TDWorld.total("farola")) return `Enciende las lamparas del campamento (${TDWorld.count("farola")}/${TDWorld.total("farola")})`;
         return "Escapa del campamento";
       },
       exitBlock(g) {
@@ -385,6 +403,7 @@ const Story = {
         const notes = TDLevel.notes.filter((n) => !n.collected).length;
         if (left) return `Faltan ${left} cabana(s) por revisar`;
         if (notes) return `Faltan ${notes} nota(s)`;
+        if (TDWorld.count("farola") < TDWorld.total("farola")) return `Faltan lamparas por encender (${TDWorld.count("farola")}/${TDWorld.total("farola")})`;
         return null;
       },
     },

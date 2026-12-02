@@ -513,6 +513,8 @@ const TDWorld = {
     piedra_tommy: { hold: 2.6, label: "Rompiendo la piedra", noisy: true },
     brasero: { hold: 1.6, label: "Encendiendo el brasero", noisy: true, lit: true, safe: 200 },
     ruiz: { hold: 0.25, label: "Hablando con Ruiz" },
+    farola: { hold: 1.4, label: "Encendiendo el farol", noisy: true, lit: true, safe: 170 },
+    llave_reja: { hold: 0.6, label: "Tomando la llave" },
     consuelo: { hold: 0.5, label: "Tomando algo de Tommy", sanity: 25 },
     rastro: { hold: 0.6, label: "Recogiendo tu linterna", marker: true },
     gorra: { hold: 0.8, label: "Descolgando la gorra" },
@@ -803,7 +805,7 @@ const TDWorld = {
     ctx.restore();
   },
   _drawTask(ctx, pr) {
-    const x = pr.x, y = pr.y, t = this.t, done = !!pr.done;
+    const x = pr.x, y = pr.y, t = this.t, done = !!pr.done, T0 = TDLevel.TILE;
     ctx.save();
     ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, y + 14, 18, 6, 0, 0, 6.2832); ctx.fill();
     if (pr.kind === "fusible") {
@@ -888,6 +890,32 @@ const TDWorld = {
       ctx.save(); ctx.translate(x, y); ctx.rotate(-0.5);
       ctx.fillStyle = "#4a4f58"; ctx.fillRect(-12, -3, 18, 6); ctx.fillStyle = "#e8d878"; ctx.fillRect(6, -4, 6, 8);
       ctx.restore();
+    } else if (pr.kind === "farola") {
+      // Farol apagado (con un aro tenue que invita a tocarlo) o encendido, con luz calida
+      const k = 0.6 + 0.4 * Math.sin(t * 5 + x);
+      ctx.fillStyle = "#2a2d33"; ctx.fillRect(x - 2, y - T0 * 1.2, 4, T0 * 1.2); ctx.fillRect(x - 7, y + 6, 14, 5);
+      ctx.fillStyle = "#383b42"; ctx.fillRect(x - 8, y - T0 * 1.32, 16, 10);
+      if (done) {
+        ctx.globalCompositeOperation = "lighter";
+        const gr = ctx.createRadialGradient(x, y - T0 * 1.25, 4, x, y - T0 * 1.25, 150);
+        gr.addColorStop(0, `rgba(255,214,140,${0.42 * k})`); gr.addColorStop(1, "rgba(255,214,140,0)");
+        ctx.fillStyle = gr; ctx.fillRect(x - 150, y - T0 * 1.25 - 150, 300, 300);
+        ctx.globalCompositeOperation = "source-over";
+        ctx.fillStyle = "#ffe0a0"; ctx.fillRect(x - 5, y - T0 * 1.28, 10, 6);
+      } else {
+        ctx.strokeStyle = `rgba(190,215,255,${0.25 + 0.2 * k})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(x, y + 10, 22, 8, 0, 0, 6.2832); ctx.stroke();
+        ctx.fillStyle = "#4a4e58"; ctx.fillRect(x - 5, y - T0 * 1.28, 10, 6);
+      }
+    } else if (pr.kind === "llave_reja") {
+      if (done) { ctx.restore(); return; }
+      const k = 0.6 + 0.4 * Math.sin(t * 3 + x);
+      ctx.globalCompositeOperation = "lighter";
+      const gr = ctx.createRadialGradient(x, y - 4, 2, x, y - 4, 44);
+      gr.addColorStop(0, `rgba(255,220,130,${0.5 * k})`); gr.addColorStop(1, "rgba(255,220,130,0)");
+      ctx.fillStyle = gr; ctx.fillRect(x - 44, y - 48, 88, 88);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = "#c9a24a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x - 6, y - 6, 5, 0, 6.2832); ctx.stroke();
+      ctx.fillStyle = "#c9a24a"; ctx.fillRect(x - 2, y - 7, 14, 3); ctx.fillRect(x + 7, y - 7, 3, 8); ctx.fillRect(x + 2, y - 7, 3, 5);
     } else if (pr.kind === "caja") {
       ctx.fillStyle = "#3b3f45"; ctx.fillRect(x - 5, y - 4, 10, 22);
       ctx.fillStyle = "#5d636b"; ctx.fillRect(x - 17, y - 34, 34, 34);

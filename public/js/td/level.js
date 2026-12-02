@@ -178,8 +178,10 @@ const TDLevel = {
       ambient: { tint: "rgba(255,185,110,0.07)", dark: 0.05 },
       theme: { yard: ["#4f7a3a", "#58853f"], floor: ["#8c826c", "#867c66"], wallFace: "#6a5a44", wallTop: "#8a7456", glass: "#7aa0b8" },
       layoutFn() { return this.buildDia1(); },
-      props: [{ kind: "ruiz", tile: [21, 8] }],
+      props: [{ kind: "ruiz", tile: [21, 8] }, { kind: "llave_reja", tile: [12, 12] }],
       notes: [
+        { id: "buzon", at: [5, 11], kind: "policial", title: "BUZON DE QUEJAS", text: "Catorce quejas: 'ruidos de ninos en el sendero a medianoche'.\nRespuesta sellada: 'Los ninos son del pueblo.\nNo es de nuestra incumbencia'." },
+        { id: "mapa", at: [24, 11], kind: "diario", title: "MAPA DEL PARQUE", text: "El sendero termina en un campamento cerrado.\nMas alla, solo dice 'ZONA SIN ACCESO'.\nAlguien dibujo una X con crayon sobre el campamento." },
         { id: "horario", at: [8, 8], kind: "aviso", voice: "d1_horario", title: "PARQUE WILLOW CREEK - HORARIO", text: "ABIERTO DE 8:00 A 18:00.\nPROHIBIDO EL PASO PASADO EL ANOCHECER.\n\n[Abajo, con marcador]: 'ahora cierran mas temprano'." },
         { id: "cartel", at: [14, 11], kind: "policial", voice: "d1_cartel", title: "SE BUSCAN (cartel viejo)", text: "Siete fotos de ninos, de distintos anos.\nTodos con la misma mirada: miran hacia arriba.\nAbajo, pegado hace poco: 'TOMMY, 9 anos. Visto en el sendero'." },
       ],
@@ -191,6 +193,8 @@ const TDLevel = {
       layoutFn() { return this.buildDia2(); },
       props: [],
       notes: [
+        { id: "termo", at: [20, 9], kind: "diario", title: "EL TERMO (de la R.)", text: "El termo del asiento sigue tibio.\nAdentro hay cafe, de hoy.\nAlguien estuvo sentado aqui esta tarde." },
+        { id: "llantas", at: [30, 6], kind: "policial", title: "HUELLAS DE LLANTAS", text: "Llantas recientes que giran frente al campamento y se van.\nAlguien llego antes que yo,\ny despues se fue con prisa. Sin abrir la puerta." },
         { id: "cartel", at: [8, 7], kind: "aviso", voice: "d2_cartel", title: "CARTEL DE MADERA", text: "CAMPAMENTO WILLOW - 2 KM\nCERRADO\n\n[tallado debajo]: 'no vengan por la noche'." },
         { id: "camioneta", at: [15, 6], kind: "diario", voice: "d2_camioneta", title: "LA CAMIONETA (placa de 1987)", text: "Camioneta del campamento, con las llantas hundidas.\nEn el asiento: un termo con una R. escrita a mano\ny un dibujo de doce ninos tomados de la mano.\nLa puerta del conductor esta abierta, desde dentro." },
         { id: "ramas", at: [27, 8], kind: "policial", voice: "d2_huellas", title: "HUELLAS EN EL LODO", text: "Las huellas de Tommy se pierden en el camino.\nA su lado, otras, pequenas y descalzas.\nVarias. Muchas. Todas van hacia el campamento." },
@@ -681,7 +685,9 @@ const TDLevel = {
       terrain: { a: "#222e1b", b: "#27351f", crack: "rgba(105,150,75,0.5)", tuft: true },
       river: { bridge: 0.6 },
       props: [{ kind: "baliza", at: [0.74, 0.7] }, { kind: "bombilla", at: [0.2, 0.86] }, { kind: "pieza_llave", at: [0.88, 0.14] },
-              { kind: "gorra", at: [0.84, 0.79], hidden: true }],
+              { kind: "gorra", at: [0.84, 0.79], hidden: true },
+              { kind: "farola", at: [0.28, 0.4] }, { kind: "farola", at: [0.58, 0.38] }, { kind: "farola", at: [0.44, 0.82] }],
+      noteAt: [[0.5, 0.12], [0.15, 0.42], [0.85, 0.52], [0.28, 0.78], [0.68, 0.9], [0.64, 0.46], [0.1, 0.36], [0.92, 0.4]],
       slenders: [{ speed: 100, viewDist: 300, persistence: 0.55 }],
       notes: [
         { kind: "aviso", title: "AVISO DEL PARQUE (tachado)", text: "PROHIBIDO EL PASO PASADO EL ANOCHECER.\n\n[grabado con navaja]: 'no sirve. el no usa el sendero.'" },
@@ -689,6 +695,9 @@ const TDLevel = {
         { kind: "policial", title: "REPORTE 041-A / Willow Creek", text: "Menor: T., 9 anos. Visto por ultima vez en el km 3.\nHallado: una gorra, colgada a 2 metros.\nHuella acompanante: descalza, 47 cm. [sic]" },
         { kind: "grabacion", title: "DICTAFONO (guardabosques Miller)", voice: "n1_miller", text: "'...dia catorce de busqueda... ///\nnunca hay cuerpos. Nunca. ///\nlos perros no ladran... se sientan... y miran hacia arriba ///\n[estatica larga]'" },
         { kind: "diario", title: "ALEX", voice: "n1_baliza", text: "La baliza del sendero esta apagada.\nSi la enciendo, vere el camino.\nPero el tambien me vera a mi.\nAguanta, Tommy." },
+        { kind: "aviso", title: "BANCA DEL PARQUE (grabado)", text: "En el respaldo, tallado con navaja:\n'D. y su hermano - 1971'.\nDebajo: 'volvemos manana'.\nManana nunca llego." },
+        { kind: "policial", title: "REPORTE 041-B", text: "Los perros del parque se niegan a entrar al sendero despues de las 6.\nEl jefe de guardabosques lo archivo como 'comportamiento animal'.\nNadie volvio a sacar a los perros." },
+        { kind: "diario", title: "ALEX", text: "Cuento los pasos de las huellas: tres metros, siempre.\nPero cerca del puente se acortan.\nComo si quien las dejo estuviera cargando a alguien." },
       ],
     },
     {
@@ -700,7 +709,9 @@ const TDLevel = {
       ambient: { tint: "rgba(50,50,80,0.07)", dark: 0.62 },
       goal: "Revisa las 4 cabanas y junta las notas",
       props: [{ kind: "fogata", at: [0.5, 0.5] }, { kind: "cabana", at: [0.25, 0.22] }, { kind: "cabana", at: [0.75, 0.18] },
-              { kind: "cabana", at: [0.1, 0.75] }, { kind: "cabana", at: [0.55, 0.82] }, { kind: "pieza_peine", at: [0.91, 0.5] }],
+              { kind: "cabana", at: [0.1, 0.75] }, { kind: "cabana", at: [0.55, 0.82] }, { kind: "pieza_peine", at: [0.91, 0.5] },
+              { kind: "farola", at: [0.36, 0.42] }, { kind: "farola", at: [0.66, 0.4] }, { kind: "farola", at: [0.44, 0.9] }],
+      noteAt: [[0.5, 0.12], [0.85, 0.42], [0.15, 0.52], [0.72, 0.78], [0.32, 0.9], [0.4, 0.62], [0.88, 0.7], [0.08, 0.3]],
       slenders: [{ speed: 108, viewDist: 320, persistence: 0.72 }],
       notes: [
         { kind: "aviso", title: "CAMPAMENTO WILLOW - CERRADO 1989", text: "'Por la seguridad de nuestros campistas,\nel campamento no reabrira.'\n\n[a mano]: 'mentira. lo cerraron por los que faltan.'" },
@@ -708,6 +719,9 @@ const TDLevel = {
         { kind: "grabacion", title: "CINTA DE FOGATA (danada)", text: "'...canten mas fuerte, ninos... ///\n...si lo ven, no lo miren a la ///\n[risas de ninos] ///\n[silencio muy largo]" },
         { kind: "policial", title: "ANEXO FORENSE - 1985", text: "Tronco con 34 nombres tallados.\nCaligrafias infantiles distintas.\nUltima talla, reciente, sin herramienta: 'TOMMY'." },
         { id: "dibujo", kind: "dibujo", voice: "n2_dibujo", title: "DIBUJO INFANTIL (sin firma)", text: "Ninos en circulo. En el centro, una figura sin cara.\nEn las esquinas: 1953 . 1971 . 1985 . 1998.\nLa figura es identica en todas.\nAbajo: 'el nos cuida ahora'." },
+        { kind: "grabacion", title: "CANCIONERO DEL CAMPAMENTO", text: "Cancion 7, con letra a lapiz:\n'Doce ninos junto al fuego,\nuno menos al contar.\nEl que cuida nos cuida\ny ya no podemos regresar'." },
+        { kind: "policial", title: "LISTA DE ASISTENCIA 1985", text: "Doce nombres.\nEl octavo esta tachado con tinta roja.\nDebajo, otra letra: 'ya no es un nombre.\nEs un lugar'." },
+        { kind: "diario", title: "ALEX", text: "Todas las literas tienen marcas de unas por dentro de la cabecera.\nComo si hubieran intentado salir de la cama...\no de lo que venia debajo." },
       ],
     },
     {
