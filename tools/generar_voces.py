@@ -119,6 +119,12 @@ LINEAS = {
     "a1_ruiz_3": (RUIZ, "[suspira, en voz baja] Toma. Es una radio vieja. Si ves algo alto entre los pinos, no lo mires. [pausa] Y no uses el camino ancho. [apenas audible] Yo ya perdí a uno en ese bosque. Ándale, vete. Yo no te vi."),
     "a1_alex_3": (ALEX, "[en voz baja, desconfiado] Sabe más de lo que dice."),
     "a1_gorra": (ALEX, "[voz quebrada, en un susurro] Una gorra, colgada a dos metros. Adentro, bordado a mano: Daniel. [pausa] Es la gorra del recorte de mil novecientos setenta y uno. [con rabia contenida] Papá estuvo aquí. Y nunca me lo dijo."),
+    # Acto 2: los doce ninos (giro del campamento)
+    "k_1": (TOMMY, "[susurro infantil, con ternura] No tengas miedo. Él no nos hace daño. [pausa] Él es el que cuida."),
+    "k_2": (TOMMY, "[susurro infantil, asustado] Ella nos busca todas las noches. [pausa] Él nos esconde."),
+    "k_3": (TOMMY, "[susurro infantil, amable] Toma. Es de tu hermano. [pausa] Todavía está bien."),
+    "a2_1": (ALEX, "[en voz baja, desconcertado] ¿El que cuida? [pausa] ¿Hablan del hombre alto?"),
+    "a2_2": (ALEX, "[voz quebrada, en un susurro] La gorra de Tommy. Entonces sigue vivo. [pausa] Pero... ¿de quién nos esconden?"),
 }
 
 H = {"xi-api-key": clave(), "Content-Type": "application/json"}

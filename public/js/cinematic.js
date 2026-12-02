@@ -786,6 +786,8 @@ Cinematic.INTERLUDES = {
   5: Cinematic._videoScene("n5"),
 };
 Cinematic.ENDING = Cinematic._videoScene("ending");
+// Acto 2: Los doce (se ve al terminar la Noche 2, antes del cierre)
+Cinematic.ACT2_TWIST = Cinematic._videoScene("n2_doce");
 
 // Final bueno (caja de musica completa) y muertes en video segun quien te atrapa
 Cinematic.ENDING_GOOD = Cinematic._videoScene("ending_bueno");

@@ -226,6 +226,7 @@ const Story = {
     // ---------------- NOCHE 2: el campamento ----------------
     2: {
       start(g, S) {
+        S.after(0.8, () => g.hint("ACTO 2  ·  2.1  LA FOGATA", 4));
         S.after(1.0, () => g.say("El campamento Willow. Cerrado hace anos. Y la fogata... sigue encendida.", 5, "n2_inicio"));
       },
       update(g, S) {
@@ -235,6 +236,12 @@ const Story = {
           S.flags.cinta = true;
           Sound.silence(0.8);
           S.after(0.8, () => g.say("'Canten mas fuerte, ninos... Si lo ven... no lo miren a la cara.'", 6, "n2_cinta"));
+          // Un nino te guia hacia las cabanas
+          S.after(8, () => {
+            g.hint("2.2  ·  LAS CABANAS", 4);
+            const cab = TDLevel.props.filter((q) => q.kind === "cabana" && !q.checked).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
+            if (cab) { TDWorld.ghost(cab.x, cab.y + 40, true); g.say("Una voz de nino: 'Por aqui... no hagas ruido. Ella oye.'", 4.5, null); }
+          });
         }
         // Al juntar 3 pistas, alguien te llama con la voz de Tommy
         if (S.flags.llamar && !S.flags.llamado && g.state === "playing" && !TDLevel.room) {
@@ -259,12 +266,22 @@ const Story = {
       onNote(g, S, note) {
         if (note.id === "dibujo") Sound.theme(true);
         const got = TDLevel.notes.filter((n) => n.collected).length;
-        if (got >= 3) S.flags.llamar = true;
+        if (got >= 3) { S.flags.llamar = true; if (!S.flags.cap23) { S.flags.cap23 = true; g.hint("2.3  ·  EL LLANTO", 4); } }
       },
       onProp(g, S, pr) {
         const cabs = TDLevel.props.length ? TDLevel.props : g._outside.lvl.props;
         const n = cabs.filter((q) => q.kind === "cabana" && q.checked).length;
-        if (n < 4) { g.say(["Tres literas.", "Seis.", "Nueve."][n - 1], 2.5, "n2_cab" + n); return; }
+        if (n < 4) {
+          g.say(["Tres literas.", "Seis.", "Nueve."][n - 1], 2.5, "n2_cab" + n);
+          // Cada cabana guarda una epoca
+          const era = [
+            "En la pared, tallado: 1953. Un nombre rascado, casi borrado.",
+            "Una litera dice DANIEL, 1971. La letra es igual a la de la gorra.",
+            "Doce nombres de 1985. Uno esta tachado con fuerza.",
+          ][n - 1];
+          if (era) S.after(3.4, () => g.say(era, 5, null));
+          return;
+        }
         // La ultima cabana: la cuenta no cuadra... la puerta se cierra y algo esta en la esquina
         g.say("Once. Solo once camas... y en la lista hay doce nombres.", 5, "n2_literas");
         S.after(4.2, () => {
