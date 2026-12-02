@@ -971,6 +971,7 @@ class TDGame {
     // Meta de esta noche
     ctx.fillStyle = "#c9b27a"; ctx.font = "13px 'Trebuchet MS', sans-serif";
     ctx.fillText("\u25B8 " + Story.goal(this), 20, 158);
+    TDTuto.draw(ctx, this);
 
     ctx.fillStyle = "#dfe6df"; ctx.font = "16px 'Trebuchet MS', sans-serif"; ctx.textAlign = "right";
     const got = TDLevel.notes.filter((n) => n.collected).length;

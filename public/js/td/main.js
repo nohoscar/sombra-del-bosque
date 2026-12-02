@@ -49,6 +49,10 @@ window.addEventListener("load", () => {
   $("flash-toggle").addEventListener("click", () => { Settings.setLessFlash(!Settings.lessFlash); refreshFlash(); });
   const refreshVideo = () => { $("video-current").textContent = Settings.videoQuality === "auto" ? "AUTO" : Settings.videoQuality + "p"; };
   $("video-toggle").addEventListener("click", () => { Settings.cycleVideoQuality(); refreshVideo(); });
+  // Tutoriales: al volver a activarlos, se repiten desde el principio
+  const refreshTuto = () => { $("tuto-current").textContent = Settings.tutorials ? "SI" : "NO"; };
+  $("tuto-toggle").addEventListener("click", () => { Settings.setTutorials(!Settings.tutorials); if (Settings.tutorials) TDTuto.clear(); refreshTuto(); });
+  refreshTuto();
   refreshVideo();
   refreshFlash();
   document.querySelectorAll(".panel-back").forEach((b) => b.addEventListener("click", closePanels));
