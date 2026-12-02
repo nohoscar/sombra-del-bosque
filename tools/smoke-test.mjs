@@ -244,7 +244,7 @@ console.log("\nNOCHES 3-5: TAREAS Y CLIMA");
 
   // NOCHE 3
   game.clearCheckpoint(); game.beginNight(3); reach("N3");
-  ok(game.dormant && TDLevel.props.length === 6, "N3: el Esbelto duerme y hay 6 cosas (5 tareas y una pieza)");
+  ok(game.dormant && TDLevel.props.filter((q) => q.kind !== "consuelo").length === 6, "N3: el Esbelto duerme y hay 6 cosas (5 tareas y una pieza)");
   const fus = TDLevel.props.filter((q) => q.kind === "fusible"), caja = TDLevel.props.find((q) => q.kind === "caja"), ant = TDLevel.props.find((q) => q.kind === "antena");
   hold(caja, 2); ok(!caja.done, "N3: la caja no funciona sin fusibles");
   hold(ant, 4); ok(!ant.done, "N3: la antena no funciona sin luz");
@@ -379,6 +379,28 @@ console.log("\nCAJA DE MUSICA (5 piezas)");
   ok(Story.exitPrompt() === "E: tocar la caja de musica", "en la puerta final se puede tocar la caja");
   game.beginNight(5); ok(TDLevel.props.find((q) => q.kind === "pieza_bailarina").done, "al volver, la pieza ya tomada no reaparece");
   TDPieces.clear(); ok(Story.exitPrompt() === "E: abrir la puerta... para Tommy", "sin la caja completa, queda el final triste");
+}
+
+console.log("\nCORDURA");
+{
+  const SAN = vm.runInContext("TDSanity", sandbox);
+  game.clearCheckpoint(); game.beginNight(0);
+  ok(!SAN.on && !TDLevel.props.some((q) => q.kind === "consuelo"), "Prologo: sin cordura");
+  for (let i = 1; i <= 5; i++) {
+    game.clearCheckpoint(); game.beginNight(i); game.dormant = true;
+    const cs = TDLevel.props.filter((q) => q.kind === "consuelo"), s0 = TDLevel.tileAtPx(TDLevel.start.x, TDLevel.start.y);
+    ok(SAN.on && game.sanity === 100 && cs.length === SAN.COUNT[i], `Noche ${i}: hay ${cs.length} cosas de Tommy y la cordura empieza en 100`);
+    ok(cs.every((c) => TDLevel.findPath(s0.c, s0.r, c.tile.c, c.tile.r) !== null), `Noche ${i}: todas se alcanzan`);
+  }
+  game.clearCheckpoint(); game.beginNight(2); game.dormant = true;
+  game.player.flashlight = false; tp(TDLevel.start.x, TDLevel.start.y); step(60 * 10);
+  ok(game.sanity < 100, `en la oscuridad la cordura baja (${Math.round(game.sanity)})`);
+  const c0 = TDLevel.props.find((q) => q.kind === "consuelo"); game.sanity = 40;
+  tp(c0.x, c0.y + 20); Input.press("interact"); step(60 * 0.8); Input.release("interact"); step(2);
+  ok(c0.done && game.sanity >= 64, `tomar algo de Tommy la sube (${Math.round(game.sanity)})`);
+  game.sanity = 0; step(3);
+  ok(game.state === "gameover", `con cordura 0 pierdes (estado: ${game.state})`);
+  game.clearCheckpoint(); game.beginNight(2);
 }
 
 console.log("\nMENU");

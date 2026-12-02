@@ -255,7 +255,7 @@ class TDGame {
       if (foot !== this._lastFoot) { Sound.footstep(p.running); this._lastFoot = foot; }
     }
 
-    if (this.slenders.some((s) => s.caught) || this.static >= 100) this._lose();
+    if (this.slenders.some((s) => s.caught) || this.static >= 100 || (TDSanity.on && this.sanity <= 0)) this._lose();
   }
 
   _camera(snap) {
@@ -934,21 +934,28 @@ class TDGame {
       }
       ctx.fillStyle = "#cfd6cf"; ctx.font = "9px 'Trebuchet MS', sans-serif"; ctx.fillText(label, px + 5, y + hh - 2);
     };
-    pbar(66, 12, h.st / 100, "#2c6f90", "#5ec0e0", "AGUANTE", h.st < 22);
+    const sane = TDSanity.on ? Math.max(0, Math.min(1, this.sanity / 100)) : 1;
+    let yy = 66;
+    if (TDSanity.on) {
+      pbar(yy, 9, sane, "#5a3e8a", "#b08ae0", "CORDURA", sane < 0.25);
+      yy += 18;
+    }
+    pbar(yy, 12, h.st / 100, "#2c6f90", "#5ec0e0", "AGUANTE", h.st < 22);
+    yy += 20;
     const story = !!(TDLevel.def && TDLevel.def.hud && TDLevel.def.hud.story);
     if (!story || this.player.battery > 0) {
       // Cerca de el, la etiqueta de la bateria se corrompe
       const lbl = this.proximity > 0.5 && Math.random() < this.proximity * 0.6 ? "B#T3R!A" : "BATERIA";
       const low = h.b < 25;
-      pbar(86, 12, h.b / 100, low ? "#a86418" : "#a89a30", low ? "#e0902a" : "#e8d860", lbl, low && Math.random() < 0.15);
+      pbar(yy, 12, h.b / 100, low ? "#a86418" : "#a89a30", low ? "#e0902a" : "#e8d860", lbl, low && Math.random() < 0.15);
     }
     ctx.restore();
 
     ctx.fillStyle = "#8a9a8a"; ctx.font = "13px 'Trebuchet MS', sans-serif";
-    ctx.fillText(`${TDLevel.label || "NOCHE " + this.night}: ${TDLevel.name}`, 20, 120);
+    ctx.fillText(`${TDLevel.label || "NOCHE " + this.night}: ${TDLevel.name}`, 20, 140);
     // Meta de esta noche
     ctx.fillStyle = "#c9b27a"; ctx.font = "13px 'Trebuchet MS', sans-serif";
-    ctx.fillText("\u25B8 " + Story.goal(this), 20, 138);
+    ctx.fillText("\u25B8 " + Story.goal(this), 20, 158);
 
     ctx.fillStyle = "#dfe6df"; ctx.font = "16px 'Trebuchet MS', sans-serif"; ctx.textAlign = "right";
     const got = TDLevel.notes.filter((n) => n.collected).length;
