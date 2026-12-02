@@ -878,27 +878,77 @@ class TDGame {
   }
 
   _drawHUD(ctx) {
-    const bar = (x, y, w, h, pct, col, label) => {
+    // HUD animado: el miedo (antes "ESTATICA") ahora se ve como un pulso cardiaco que se acelera.
+    const now = performance.now() / 1000;
+    const h = this._hud || (this._hud = { s: this.static, st: this.player.stamina, b: this.player.battery, last: now, ph: 0, born: now });
+    const dt = Math.min(0.1, Math.max(0, now - h.last)); h.last = now;
+    const kk = 1 - Math.exp(-dt * 6);
+    h.s += (this.static - h.s) * kk; h.st += (this.player.stamina - h.st) * kk; h.b += (this.player.battery - h.b) * kk;
+    const fear = Math.max(0, Math.min(1, h.s / 100));
+    h.ph += dt * (1.0 + fear * 3.4);
+    const slide = Math.min(1, (now - h.born) * 2), ox = (slide - 1) * 40;
+    const rr = (x, y, w, hh, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + hh, r); ctx.arcTo(x + w, y + hh, x, y + hh, r); ctx.arcTo(x, y + hh, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+
+    // Borde rojo que late cuando el miedo es alto
+    if (fear > 0.55 && !TDLevel.room) {
+      const beat = Math.pow(Math.max(0, Math.sin(h.ph * 6.2832)), 3), a = (fear - 0.55) / 0.45 * (0.18 + 0.22 * beat);
+      const vg = ctx.createRadialGradient(this.W / 2, this.H / 2, this.H * 0.45, this.W / 2, this.H / 2, this.H * 0.85);
+      vg.addColorStop(0, "rgba(160,0,0,0)"); vg.addColorStop(1, `rgba(160,0,0,${a})`);
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, this.W, this.H);
+    }
+
+    ctx.save(); ctx.translate(ox, 0); ctx.globalAlpha = slide;
+    // Panel del pulso
+    const px = 20, py = 18, pw = 210, ph = 40;
+    ctx.fillStyle = "rgba(6,10,8,0.62)"; rr(px - 3, py - 3, pw + 6, ph + 6, 7); ctx.fill();
+    const col = fear > 0.7 ? "#ff3a3a" : fear > 0.4 ? "#e0b040" : "#6fd6a0";
+    ctx.save(); rr(px, py, pw, ph, 5); ctx.clip();
+    ctx.strokeStyle = "rgba(120,160,140,0.12)"; ctx.lineWidth = 1;
+    for (let gx = px - (h.ph * 60) % 14; gx < px + pw; gx += 14) { ctx.beginPath(); ctx.moveTo(gx, py); ctx.lineTo(gx, py + ph); ctx.stroke(); }
+    const gs = (u, c, w) => Math.exp(-((u - c) * (u - c)) / (2 * w * w));
+    ctx.beginPath();
+    for (let x = 0; x <= pw; x += 2) {
+      const u = (((h.ph - (pw - x) / 70) % 1) + 1) % 1;
+      let v = 0.12 * gs(u, 0.15, 0.04) - 0.15 * gs(u, 0.27, 0.012) + gs(u, 0.30, 0.012) - 0.3 * gs(u, 0.33, 0.014) + 0.22 * gs(u, 0.5, 0.05);
+      v += (Math.random() - 0.5) * fear * 0.35;
+      const y = py + ph * 0.72 - v * ph * 0.62;
+      x === 0 ? ctx.moveTo(px + x, y) : ctx.lineTo(px + x, y);
+    }
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.shadowColor = col; ctx.shadowBlur = 6 + fear * 8; ctx.stroke();
+    ctx.restore();
+    const bpm = Math.round(62 + fear * 105 + (fear > 0.7 ? Math.random() * 6 : 0));
+    const hb = 1 + 0.25 * Math.pow(Math.max(0, Math.sin(h.ph * 6.2832)), 4);
+    ctx.save(); ctx.translate(px + 8, py + 9); ctx.scale(hb, hb); ctx.fillStyle = col;
+    ctx.beginPath(); ctx.moveTo(0, 3); ctx.bezierCurveTo(-7, -3, -3, -8, 0, -3); ctx.bezierCurveTo(3, -8, 7, -3, 0, 3); ctx.fill(); ctx.restore();
+    ctx.fillStyle = col; ctx.font = "bold 11px 'Trebuchet MS', sans-serif"; ctx.fillText(String(bpm), px + 19, py + 13);
+
+    // Barras suaves: aguante y bateria
+    const pbar = (y, hh, pct, c1, c2, label, pulse) => {
       pct = Math.max(0, Math.min(1, pct));
-      ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(x - 2, y - 2, w + 4, h + 4);
-      ctx.fillStyle = "#1a1a1a"; ctx.fillRect(x, y, w, h);
-      ctx.fillStyle = col; ctx.fillRect(x, y, w * pct, h);
-      ctx.fillStyle = "#cfd6cf"; ctx.font = "10px 'Trebuchet MS', sans-serif"; ctx.fillText(label, x + 2, y + h - 3);
+      ctx.fillStyle = "rgba(6,10,8,0.62)"; rr(px - 3, y - 3, pw + 6, hh + 6, 6); ctx.fill();
+      ctx.fillStyle = "#151a18"; rr(px, y, pw, hh, 4); ctx.fill();
+      if (pct > 0.005) {
+        const gr = ctx.createLinearGradient(px, 0, px + pw, 0); gr.addColorStop(0, c1); gr.addColorStop(1, c2);
+        ctx.globalAlpha = slide * (pulse ? 0.55 + 0.45 * Math.abs(Math.sin(now * 6)) : 1);
+        ctx.fillStyle = gr; rr(px, y, Math.max(hh, pw * pct), hh, 4); ctx.fill(); ctx.globalAlpha = slide;
+      }
+      ctx.fillStyle = "#cfd6cf"; ctx.font = "9px 'Trebuchet MS', sans-serif"; ctx.fillText(label, px + 5, y + hh - 2);
     };
-    bar(20, 20, 200, 16, this.static / 100, this.static > 70 ? "#c02020" : "#7a7f90", "ESTATICA");
-    bar(20, 44, 200, 11, this.player.stamina / 100, "#3a7a9a", "AGUANTE");
+    pbar(66, 12, h.st / 100, "#2c6f90", "#5ec0e0", "AGUANTE", h.st < 22);
     const story = !!(TDLevel.def && TDLevel.def.hud && TDLevel.def.hud.story);
     if (!story || this.player.battery > 0) {
       // Cerca de el, la etiqueta de la bateria se corrompe
       const lbl = this.proximity > 0.5 && Math.random() < this.proximity * 0.6 ? "B#T3R!A" : "BATERIA";
-      bar(20, 62, 200, 11, this.player.battery / 100, this.player.battery < 25 ? "#c08020" : "#c0b040", lbl);
+      const low = h.b < 25;
+      pbar(86, 12, h.b / 100, low ? "#a86418" : "#a89a30", low ? "#e0902a" : "#e8d860", lbl, low && Math.random() < 0.15);
     }
+    ctx.restore();
 
     ctx.fillStyle = "#8a9a8a"; ctx.font = "13px 'Trebuchet MS', sans-serif";
-    ctx.fillText(`${TDLevel.label || "NOCHE " + this.night}: ${TDLevel.name}`, 20, 90);
+    ctx.fillText(`${TDLevel.label || "NOCHE " + this.night}: ${TDLevel.name}`, 20, 120);
     // Meta de esta noche
     ctx.fillStyle = "#c9b27a"; ctx.font = "13px 'Trebuchet MS', sans-serif";
-    ctx.fillText("\u25B8 " + Story.goal(this), 20, 108);
+    ctx.fillText("\u25B8 " + Story.goal(this), 20, 138);
 
     ctx.fillStyle = "#dfe6df"; ctx.font = "16px 'Trebuchet MS', sans-serif"; ctx.textAlign = "right";
     const got = TDLevel.notes.filter((n) => n.collected).length;
