@@ -228,6 +228,7 @@ const TDEntities = {
 
   // Quien te mato (para elegir la escena de muerte)
   cause(g) {
+    if (typeof TDSanity !== "undefined" && TDSanity.on && g.sanity <= 0 && !this.jeffs.some((j) => j.caught) && !g.slenders.some((s) => s.caught) && g.static < 100) return "cordura";
     if (this.jeffs.some((j) => j.caught)) return "jeff";
     const ll = this.llorona, p = g.player;
     if (ll && ll.state !== "gone" && Math.hypot(ll.x - p.x, ll.y - p.y) < 450 && !g.slenders.some((s) => s.caught)) return "llorona";

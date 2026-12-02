@@ -262,3 +262,96 @@ def audio_jeff(mix):
     mix.silence(4.3, 5.2, 0.0)
 
 
+
+
+# ---------------------------------------------------------------- cordura
+def alex_face(k, seed, t):
+    """Su propia cara, gritando, con un doble que se desfasa."""
+    f = np.zeros((H, W, 3), np.float32)
+    f[:] = (5, 6, 10)
+    for off, a in ((26, 0.35), (-18, 0.3), (0, 1.0)):
+        lay = np.zeros_like(f)
+        cx = 512 + off
+        cv2.ellipse(lay, (cx, 320), (150, 205), 0, 0, 360, (196, 168, 146), -1, AA)           # cara
+        cv2.ellipse(lay, (cx, 150), (165, 95), 0, 180, 360, (40, 30, 24), -1, AA)             # pelo
+        cv2.polylines(lay, [np.array([(cx - 150, 560), (cx - 120, 500), (cx + 120, 500), (cx + 150, 560)], np.int32)], False, (40, 80, 56), 40, AA)   # sudadera verde
+        for sx in (-1, 1):                                                                    # ojos muy abiertos, pupilas diminutas
+            cv2.ellipse(lay, (cx + sx * 62, 292), (38, 30), 0, 0, 360, (240, 240, 236), -1, AA)
+            cv2.circle(lay, (cx + sx * 62 + int(math.sin(t * 9 + sx) * 5), 292), 6, (10, 10, 10), -1, AA)
+            cv2.polylines(lay, [np.array([(cx + sx * 100, 250), (cx + sx * 56, 238)], np.int32)], False, (40, 30, 24), 7, AA)
+        cv2.ellipse(lay, (cx, 430), (46, int(52 + 40 * k)), 0, 0, 360, (12, 4, 6), -1, AA)    # boca gritando
+        m = np.clip(lay.max(axis=2, keepdims=True) / 255.0, 0, 1) * a
+        f[:] = f * (1 - m) + lay * m
+    f[:] = cv2.GaussianBlur(f, (0, 0), 1.6 + 2.0 * (1 - k))
+    _static(f, (220, 40, 804, 560), 30 * k, seed)
+    for y in range(40, 560, 11):
+        if (y * 5 + seed) % 4 == 0:
+            f[y:y + 3, :, :] = np.roll(f[y:y + 3, :, :], int(26 * math.sin(y + seed)), axis=1)
+    return f
+
+
+def child_fig(f, x, ground, s, a, t):
+    """Silueta de nino (como Tommy) con borde azul frio. Aparece de la nada."""
+    lay = np.zeros_like(f)
+    sway = math.sin(t * 2 + x) * 2 * s
+    cv2.rectangle(lay, (int(x - 9 * s), int(ground - 36 * s)), (int(x + 9 * s), int(ground)), (60, 72, 100), -1)
+    cv2.rectangle(lay, (int(x - 13 * s), int(ground - 78 * s)), (int(x + 13 * s), int(ground - 34 * s)), (70, 86, 120), -1)
+    cv2.circle(lay, (int(x + sway), int(ground - 92 * s)), int(13 * s), (84, 100, 136), -1, AA)
+    for sx in (-1, 1):
+        cv2.line(lay, (int(x + sx * 13 * s), int(ground - 74 * s)), (int(x + sx * 18 * s), int(ground - 40 * s)), (70, 86, 120), max(2, int(6 * s)))
+    lay = cv2.GaussianBlur(lay, (0, 0), 1.2)
+    m = np.clip(lay.max(axis=2, keepdims=True) / 255.0, 0, 1) * a
+    f[:] = f * (1 - m) + lay * m
+    E.glow(f, x, ground - 55 * s, 60 * s, (130, 170, 240), 0.3 * a)
+
+
+class MuerteCordura(_Base):
+    dur = 6.0
+    sky = ((6, 8, 20), (16, 18, 38))
+    APPEAR = [(0.9, 820, 0.8), (1.3, 700, 0.9), (1.7, 120, 0.8), (2.1, 610, 1.0), (2.5, 200, 0.95), (2.9, 520, 1.1), (3.2, 900, 1.1), (3.5, 430, 1.3)]
+
+    def lit(self, t):
+        # La luz parpadea cada vez mas y se apaga
+        if t >= 3.9:
+            return False
+        if t > 2.0:
+            return math.sin(t * 31) > -0.35 + 0.5 * E.smooth((t - 2.0) / 1.9)
+        return True
+
+    def actors(self, f, t):
+        self.alex(f, t, light=self.lit(t), power=0.6)
+        for t0, x, s in self.APPEAR:
+            if t >= t0:
+                a = min(0.95, (t - t0) * 6)
+                # parpadean: a veces no estan
+                if t > 2.2 and math.sin(t * 17 + x) < -0.7:
+                    continue
+                child_fig(f, x + 14 * math.sin(t * 1.3 + s), 480, s, a, t)
+
+    def frame(self, t):
+        f = super().frame(t)
+        if t >= 5.0:
+            return np.zeros_like(f)
+        if 0 < t < 4.3 and t > 2.4:                     # la imagen se rompe
+            r = np.random.default_rng(int(t * 40))
+            for _ in range(int(3 + 8 * (t - 2.4) / 1.9)):
+                y = int(r.integers(60, 500))
+                f[y:y + 3, :, :] = np.roll(f[y:y + 3, :, :], int(r.integers(-30, 30)), axis=1)
+        if t >= 4.3:
+            a = min(1.0, (t - 4.3) / 0.1)
+            f = _mix(f, alex_face(min(1.0, (t - 4.3) / 0.3), int(t * 90), t), a)
+        return f
+
+
+def audio_cordura(mix):
+    mix.ambience(0.1)
+    mix.wind(0.08)
+    mix.heart(0.2, 4.3, 0.08, 0.45, 80, 175)
+    for i, tt in enumerate((0.7, 1.3, 1.9, 2.5, 3.0, 3.5)):
+        mix.whisper(1 + i % 3, tt, 0.28 + 0.06 * i, pan=(-0.8 if i % 2 else 0.8))
+    mix.voice("n2_tommy", 1.8, 0.7, pan=-0.4)
+    mix.riser(1.2, 4.25, 0.3, 180, 2600)
+    mix.static(2.4, 4.3, 0.12)
+    mix.hit(4.3, 1.0, 40)
+    mix.static(4.3, 4.95, 0.45)
+    mix.silence(5.0, 6.0, 0.0)

@@ -94,6 +94,7 @@ window.addEventListener("load", () => {
     { label: "Muerte: el Esbelto", run: playCine(Cinematic.DEATHS.esbelto) },
     { label: "Muerte: La Llorona", run: playCine(Cinematic.DEATHS.llorona) },
     { label: "Muerte: Jeff", run: playCine(Cinematic.DEATHS.jeff) },
+      { label: "Muerte: la cordura", run: playCine(Cinematic.DEATHS.cordura) },
   ]);
 
   // Saltar cinematicas: boton (celular y PC), Esc en PC, y un toque en la pantalla pasa a la siguiente escena
