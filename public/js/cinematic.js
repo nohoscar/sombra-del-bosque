@@ -793,5 +793,6 @@ Cinematic.DEATHS = {
   esbelto: Cinematic._videoScene("muerte_esbelto"),
   llorona: Cinematic._videoScene("muerte_llorona"),
   jeff: Cinematic._videoScene("muerte_jeff"),
+  cordura: Cinematic._videoScene("muerte_cordura"),
 };
 Cinematic.deathScene = function (cause) { return this.DEATHS[cause] || this.DEATHS.esbelto; };

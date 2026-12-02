@@ -400,6 +400,7 @@ console.log("\nCORDURA");
   ok(c0.done && game.sanity >= 64, `tomar algo de Tommy la sube (${Math.round(game.sanity)})`);
   game.sanity = 0; step(3);
   ok(game.state === "gameover", `con cordura 0 pierdes (estado: ${game.state})`);
+  ok(game.deathBy === "cordura" && Cinematic.deathScene("cordura") !== Cinematic.deathScene("esbelto"), `la muerte es la de cordura (${game.deathBy})`);
   game.clearCheckpoint(); game.beginNight(2);
 }
 
