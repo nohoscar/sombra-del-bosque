@@ -153,6 +153,47 @@ const TDPieces = {
     g.say(first ? "Una caja de musica... la de Tommy. Esto es solo una pieza. Debe haber mas." : `Otra pieza de la caja de Tommy: ${this.NAME[k]}. (${this.count()}/5)`, 5);
   },
 };
+// Cuaderno de Alex: cada nota que lees queda guardada aqui, y al juntar todas las de una noche Alex escribe una conclusion.
+const TDNotebook = {
+  KEY: "sombra_cuaderno", list: null,
+  CONCL: {
+    0: "Papa sabe algo. Un dibujo de Tommy con 'un amigo muy alto', una caja que nunca abre y un recorte de 1971 con nuestro apellido. Esto no empezo esta noche.",
+    1: "Papa estuvo aqui en 1971, y Daniel era su hermano. Tommy sigue el mismo camino, con alguien muy alto a su lado. Y Papa nunca me dijo nada.",
+    2: "Los ninos del campamento no huyen del hombre alto. Alguien mas los busca de noche, y a ella si le tienen miedo.",
+    3: "No se lleva a cualquiera: vuelve por las mismas sangres. Miller lo supo antes que nadie. Y la radio no siempre dice la verdad.",
+    4: "Cada piedra guarda a un nino. Una de ellas es la de Daniel. Y la ultima es la de mi hermano.",
+    5: "Una sola puerta, una sola vez, solo para uno. Ya se lo que me va a costar.",
+  },
+  _load() { if (this.list) return; try { this.list = JSON.parse(localStorage.getItem(this.KEY) || "[]"); } catch (e) { this.list = []; } if (!Array.isArray(this.list)) this.list = []; },
+  _save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.list)); } catch (e) {} },
+  count() { this._load(); return this.list.length; },
+  clear() { this.list = []; this._save(); },
+  add(doc, g) {
+    this._load();
+    const e = { act: g.night, day: !!g.isDay, kind: doc.kind || "diario", title: doc.title || "", text: doc.text || "", voice: doc.voice || null };
+    if (this.list.some((q) => q.act === e.act && q.day === e.day && q.title === e.title && q.text === e.text)) return false;
+    this.list.push(e); this._save(); return true;
+  },
+  // Si ya tienes todas las notas de esta noche, Alex escribe lo que concluye (una sola vez)
+  concluir(g) {
+    this._load();
+    if (g.isDay || !TDLevel.notes.length || !TDLevel.notes.every((n) => n.collected) || !this.CONCL[g.night]) return false;
+    const title = "CONCLUSION - " + (TDLevel.label || "") + ": " + (TDLevel.name || "");
+    if (this.list.some((q) => q.act === g.night && !q.day && q.title === title)) return false;
+    this.list.push({ act: g.night, day: false, kind: "diario", title, text: this.CONCL[g.night], voice: null, concl: true });
+    this._save(); return true;
+  },
+  groups() {
+    this._load();
+    const m = new Map();
+    for (const e of this.list) { const k = (e.day ? "d" : "n") + e.act; if (!m.has(k)) m.set(k, { key: k, act: e.act, day: e.day, items: [] }); m.get(k).items.push(e); }
+    return [...m.values()].sort((a, b) => a.act - b.act || (b.day ? 1 : 0) - (a.day ? 1 : 0));
+  },
+  label(gr) {
+    const d = gr.day ? TDLevel._dayDefs[gr.act] : TDLevel._defs[gr.act];
+    return d ? `${d.label}: ${d.name}${gr.day ? " (dia)" : ""}` : "";
+  },
+};
 // Tutoriales: avisos cortos la primera vez que pasa algo nuevo (pilas, notas, cordura...). Se guardan en este navegador.
 const TDTuto = {
   KEY: "sombra_tuto",
@@ -161,6 +202,7 @@ const TDTuto = {
     pieza: ["CAJA DE MUSICA", "Hay una pieza escondida por noche. Con las 5 se abre el final bueno. Cambian de lugar en cada partida."],
     consuelo: ["COSAS DE TOMMY", "Dulces, dibujos y fotos de Tommy devuelven cordura. Mantén E para tomarlos. Hay varios por noche."],
     nota: ["NOTAS", "Acércate a una nota y pulsa E para leerla. Cuentan la historia y las necesitas para poder salir."],
+    cuaderno: ["EL CUADERNO", "Cada nota que lees se guarda en el cuaderno de Alex: pausa y CUADERNO, o la tecla N. Al juntar todas las de una noche, Alex escribe su conclusión."],
     pila: ["PILAS", "Recargan tu linterna: solo camina sobre ellas. F prende o apaga la luz. Sin luz ahorras pila, pero baja tu cordura."],
     mantener: ["MANTEN E", "Para recoger o activar algo, mantén E hasta llenar el porcentaje. Si hace ruido, los monstruos lo oyen."],
     esconder: ["ESCONDERTE", "Los arbustos te esconden. Quédate quieto y aguanta: el monstruo pasa de largo."],
@@ -190,6 +232,7 @@ const TDTuto = {
       ["pieza", () => props.some((q) => q.kind.startsWith("pieza_") && near(q, 120))],
       ["consuelo", () => props.some((q) => q.kind === "consuelo" && near(q, 120))],
       ["nota", () => TDLevel.notes.some((n) => !n.collected && near(n, 110))],
+      ["cuaderno", () => TDNotebook.count() > 0],
       ["pila", () => TDLevel.batteries.some((b) => !b.taken && near(b, 120))],
       ["mantener", () => props.some((q) => TDWorld.TASKS[q.kind] && !["ruiz", "rastro"].includes(q.kind) && near(q, 90))],
       ["esconder", () => night && (p.hidden || bush())],

@@ -204,8 +204,14 @@ window.addEventListener("load", () => {
   });
 
   // Eventos del juego
+  let pendingNoteMsg = null;
   game.on("note", (doc) => {
     const kind = doc.kind || "diario";
+    // Cuaderno de Alex: todo lo que lees se guarda
+    TDNotebook.add(doc, game);
+    const concl = TDNotebook.concluir(game);
+    const gotN = TDLevel.notes.filter((n) => n.collected).length, totN = TDLevel.notes.length;
+    pendingNoteMsg = concl ? "Alex escribio su conclusion en el cuaderno (N)" : (totN && !game.isDay ? `Anotado en el cuaderno (N)  ·  ${gotN}/${totN}` : "Anotado en el cuaderno (N)");
     notePaper.className = "note-paper note-" + kind;
     noteTitle.textContent = (KIND[kind] ? KIND[kind] + "  \u2014  " : "") + (doc.title || "");
     currentText = doc.text;
@@ -323,7 +329,7 @@ window.addEventListener("load", () => {
   });
 
   // Botones
-  $("start-btn").addEventListener("click", () => { hide(startScreen); Sound.menuStop(); game.clearCheckpoint(); TDPieces.clear(); Cinematic.play(Cinematic.OPENING, () => showNightIntro(0)); });
+  $("start-btn").addEventListener("click", () => { hide(startScreen); Sound.menuStop(); game.clearCheckpoint(); TDPieces.clear(); TDNotebook.clear(); Cinematic.play(Cinematic.OPENING, () => showNightIntro(0)); });
   continueBtn.addEventListener("click", () => { hide(startScreen); Sound.menuStop(); showNightIntro(loadProgress()); });
   $("retry-btn").addEventListener("click", () => { hide(gameoverScreen); game.retry(); });
   nightBtn.addEventListener("click", () => Sound.stopVoice());
@@ -331,13 +337,53 @@ window.addEventListener("load", () => {
   $("note-btn").addEventListener("click", () => {
     if (noteTyping) { clearInterval(typeTimer); noteText.textContent = currentText; noteTyping = false; return; }
     hide(noteScreen); Sound.stopReading(); Sound.stopVoiceIf(noteVoice); game.resumeFromNote();
+    if (pendingNoteMsg) { game.hint(pendingNoteMsg, 4.5); pendingNoteMsg = null; }
   });
+
+  // Cuaderno de Alex: lo que leiste, ordenado por acto. Se abre con la tecla N o desde la pausa.
+  function openCuaderno() {
+    if ($("cuaderno")) return;
+    if (game.state === "playing" && !game.paused) doPause();
+    const ov = document.createElement("div"); ov.id = "cuaderno";
+    ov.style.cssText = "position:fixed;inset:0;z-index:10000;background:rgba(10,8,6,0.97);overflow:auto;padding:24px 18px;color:#e8dfc8;font-family:Georgia,'Times New Roman',serif;";
+    const wrap = document.createElement("div"); wrap.style.cssText = "max-width:720px;margin:0 auto;";
+    const h = document.createElement("div"); h.textContent = "CUADERNO DE ALEX"; h.style.cssText = "font-size:26px;letter-spacing:5px;margin-bottom:4px;color:#d8c48a;";
+    const sub = document.createElement("div"); sub.style.cssText = "font-size:14px;opacity:.7;margin-bottom:18px;";
+    wrap.appendChild(h); wrap.appendChild(sub);
+    const groups = TDNotebook.groups();
+    sub.textContent = groups.length ? `${TDNotebook.count()} anotaciones. Toca una para leerla.` : "Todavia no hay nada. Cada nota que leas se guardara aqui.";
+    for (const gr of groups) {
+      const gt = document.createElement("div"); gt.textContent = TDNotebook.label(gr); gt.style.cssText = "margin:18px 0 6px;font-size:15px;letter-spacing:2px;color:#9aa89a;border-bottom:1px solid #3a3a30;padding-bottom:4px;";
+      wrap.appendChild(gt);
+      for (const e of gr.items) {
+        const row = document.createElement("div"); row.style.cssText = "margin:6px 0;";
+        const b = document.createElement("button"); b.textContent = (e.concl ? "★ " : "") + e.title;
+        b.style.cssText = "display:block;width:100%;text-align:left;padding:10px 12px;background:" + (e.concl ? "#2a2414" : "#17150f") + ";color:#e8dfc8;border:1px solid " + (e.concl ? "#8a7438" : "#3a3626") + ";font:inherit;font-size:15px;cursor:pointer;";
+        const body = document.createElement("div"); body.style.cssText = "display:none;padding:12px 14px;background:#0f0d09;border:1px solid #2c2a20;border-top:none;font-size:15px;line-height:1.5;white-space:pre-wrap;";
+        body.textContent = e.text;
+        if (e.voice && Sound.hasVoice(e.voice)) {
+          const pl = document.createElement("button"); pl.textContent = "▶ escuchar"; pl.style.cssText = "display:block;margin-top:10px;padding:5px 10px;background:#241f12;color:#d8c48a;border:1px solid #5a4c28;font:inherit;font-size:13px;cursor:pointer;";
+          pl.addEventListener("click", (ev) => { ev.stopPropagation(); try { Sound.playVoice(e.voice); } catch (er) {} });
+          body.appendChild(pl);
+        }
+        b.addEventListener("click", () => { body.style.display = body.style.display === "none" ? "block" : "none"; });
+        row.appendChild(b); row.appendChild(body); wrap.appendChild(row);
+      }
+    }
+    const close = document.createElement("button"); close.textContent = "CERRAR (N)";
+    close.style.cssText = "margin:26px 0 10px;padding:10px 22px;background:#17150f;color:#e8dfc8;border:1px solid #5a4c28;font:inherit;font-size:15px;letter-spacing:3px;cursor:pointer;";
+    close.addEventListener("click", () => ov.remove());
+    wrap.appendChild(close); ov.appendChild(wrap); document.body.appendChild(ov);
+  }
+  const closeCuaderno = () => { const o = $("cuaderno"); if (o) o.remove(); };
 
   // Pausa
   const doPause = () => { if (game.state !== "playing") return; game.setPaused(true); show(pauseScreen); };
   const doResume = () => { game.setPaused(false); hide(pauseScreen); };
   pauseBtn.addEventListener("click", doPause);
   $("resume-btn").addEventListener("click", doResume);
+  { const cb = document.createElement("button"); cb.id = "cuaderno-btn"; cb.className = $("resume-btn").className; cb.textContent = "CUADERNO";
+    $("resume-btn").insertAdjacentElement("afterend", cb); cb.addEventListener("click", openCuaderno); }
   $("restart-night-btn").addEventListener("click", () => { hide(pauseScreen); game.retry(); });
   $("mute-btn").addEventListener("click", () => Sound.toggleMute());
   $("tomenu-btn").addEventListener("click", () => {
@@ -351,6 +397,8 @@ window.addEventListener("load", () => {
   window.addEventListener("keydown", (e) => {
     if (Cinematic.active && e.code === "Escape") { Cinematic.skipAll(); return; }
     if (e.code === "KeyM") Sound.toggleMute();
+    if (e.code === "KeyN") { if ($("cuaderno")) closeCuaderno(); else if (game.state === "playing" || game.paused) openCuaderno(); return; }
+    if (e.code === "Escape" && $("cuaderno")) { closeCuaderno(); return; }
     if (e.code === "KeyP" || e.code === "Escape") {
       if (game.paused) doResume();
       else if (game.state === "playing") doPause();
