@@ -211,7 +211,7 @@ window.addEventListener("load", () => {
       text: done.outro || "", stamp: "", hold: 6,
       voice: TDLevel._defs[d.completed - 1].outroVoice,
     });
-    Cinematic.play(card, () => {
+    Cinematic.play([...(d.completed === 3 ? Cinematic.ACT2_TWIST : []), ...card], () => {
       // Version publica: solo Prologo y Noche 1. Quien abre con #beta (el dueno) ve todo.
       if (!isBeta && d.completed >= PUBLIC_EPISODES) { Sound.stopAmbience(); game.state = "menu"; show($("beta-end")); return; }
       showNightIntro(d.completed);
