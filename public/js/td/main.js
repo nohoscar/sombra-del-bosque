@@ -433,7 +433,7 @@ window.addEventListener("load", () => {
   const h = isBeta ? (location.hash || "") : (/^#prueba-[01]$/.test(location.hash) ? location.hash : "");   // atajos de prueba: solo el dueno
   const m = /^#prueba-(\d)$/.exec(h);
   if (m) { hide(startScreen); game.beginNight(Math.min(+m[1], TDLevel.totalNights - 1)); }
-  if (h === "#prueba-dia1" || h === "#prueba-dia2") { hide(startScreen); game.beginNight(+h.slice(-1), true); game.fadeIn = 0; }
+  if (h === "#prueba-dia1" || h === "#prueba-dia2" || h === "#prueba-dia3") { hide(startScreen); game.beginNight(+h.slice(-1), true); game.fadeIn = 0; }
   if (h === "#prueba-cabana") {
     hide(startScreen); game.beginNight(2);
     const cabs = TDLevel.props.filter((q) => q.kind === "cabana");
