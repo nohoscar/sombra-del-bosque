@@ -153,6 +153,71 @@ const TDPieces = {
     g.say(first ? "Una caja de musica... la de Tommy. Esto es solo una pieza. Debe haber mas." : `Otra pieza de la caja de Tommy: ${this.NAME[k]}. (${this.count()}/5)`, 5);
   },
 };
+// Tutoriales: avisos cortos la primera vez que pasa algo nuevo (pilas, notas, cordura...). Se guardan en este navegador.
+const TDTuto = {
+  KEY: "sombra_tuto",
+  seen: null, cur: null, gap: 2,
+  TEXTS: {
+    pieza: ["CAJA DE MUSICA", "Hay una pieza escondida por noche. Con las 5 se abre el final bueno. Cambian de lugar en cada partida."],
+    consuelo: ["COSAS DE TOMMY", "Dulces, dibujos y fotos de Tommy devuelven cordura. Mantén E para tomarlos. Hay varios por noche."],
+    nota: ["NOTAS", "Acércate a una nota y pulsa E para leerla. Cuentan la historia y las necesitas para poder salir."],
+    pila: ["PILAS", "Recargan tu linterna: solo camina sobre ellas. F prende o apaga la luz. Sin luz ahorras pila, pero baja tu cordura."],
+    mantener: ["MANTEN E", "Para recoger o activar algo, mantén E hasta llenar el porcentaje. Si hace ruido, los monstruos lo oyen."],
+    esconder: ["ESCONDERTE", "Los arbustos te esconden. Quédate quieto y aguanta: el monstruo pasa de largo."],
+    correr: ["CORRER", "SHIFT para correr. Gasta AGUANTE y hace ruido. Si se acaba, te quedas sin aire."],
+    miedo: ["EL PULSO", "El pulso de arriba es tu miedo. Late más rápido cuando algo se acerca. Si se llena, pierdes."],
+    cordura: ["CORDURA", "Baja en la oscuridad y cerca de los monstruos. Con poca oyes susurros y ves cosas que no existen. A cero pierdes. Se recupera con cosas de Tommy o junto a una luz segura."],
+    luz: ["LUZ SEGURA", "Junto a una fogata o un foco encendido los monstruos no entran y tu cordura sube sola."],
+  },
+  _load() { if (this.seen) return; try { this.seen = JSON.parse(localStorage.getItem(this.KEY) || "[]"); } catch (e) { this.seen = []; } if (!Array.isArray(this.seen)) this.seen = []; },
+  has(k) { this._load(); return this.seen.includes(k); },
+  clear() { this.seen = []; this.cur = null; try { localStorage.removeItem(this.KEY); } catch (e) {} },
+  show(k) {
+    this._load(); this.seen.push(k); this.cur = { key: k, t: 10, age: 0 };
+    try { localStorage.setItem(this.KEY, JSON.stringify(this.seen)); } catch (e) {}
+    try { Sound.readTick(); } catch (e) {}
+  },
+  update(g, dt) {
+    if (typeof Settings !== "undefined" && !Settings.tutorials) { this.cur = null; return; }
+    if (g.state !== "playing") return;
+    if (this.cur) { this.cur.age += dt; if ((this.cur.t -= dt) <= 0) { this.cur = null; this.gap = 3; } return; }
+    if ((this.gap -= dt) > 0 || g.subtitle || TDLevel.room) return;
+    const p = g.player, near = (o, d) => Math.hypot(o.x - p.x, o.y - p.y) < d, night = !g.isDay;
+    const props = TDLevel.props.filter((q) => !q.done && !q.hidden);
+    const T = TDLevel.TILE, pt = TDLevel.tileAtPx(p.x, p.y);
+    const bush = () => { if (!TDLevel.bushes) return false; for (let r = pt.r - 2; r <= pt.r + 2; r++) for (let c = pt.c - 2; c <= pt.c + 2; c++) if (TDLevel.bushes.has(r + "," + c)) return true; return false; };
+    const checks = [
+      ["pieza", () => props.some((q) => q.kind.startsWith("pieza_") && near(q, 120))],
+      ["consuelo", () => props.some((q) => q.kind === "consuelo" && near(q, 120))],
+      ["nota", () => TDLevel.notes.some((n) => !n.collected && near(n, 110))],
+      ["pila", () => TDLevel.batteries.some((b) => !b.taken && near(b, 120))],
+      ["mantener", () => props.some((q) => TDWorld.TASKS[q.kind] && !["ruiz", "rastro"].includes(q.kind) && near(q, 90))],
+      ["esconder", () => night && (p.hidden || bush())],
+      ["correr", () => night && p.stamina < 75],
+      ["miedo", () => night && g.static > 22],
+      ["cordura", () => night && TDSanity.on && g.sanity < 92],
+      ["luz", () => night && TDSanity.on && TDSanity._safe(g)],
+    ];
+    for (const [k, cond] of checks) if (!this.has(k) && cond()) { this.show(k); break; }
+  },
+  draw(ctx, g) {
+    const c = this.cur; if (!c || (typeof Settings !== "undefined" && !Settings.tutorials)) return;
+    const tx = this.TEXTS[c.key]; if (!tx) return;
+    const a = Math.max(0, Math.min(1, c.t, c.age * 3));
+    const x = 20, y = 172, w = 350, pad = 12;
+    ctx.save(); ctx.globalAlpha = a; ctx.font = "13px 'Trebuchet MS', sans-serif";
+    const words = tx[1].split(" "), lines = []; let cur = "";
+    for (const wd of words) { const t2 = cur ? cur + " " + wd : wd; if (ctx.measureText(t2).width > w - pad * 2 - 4 && cur) { lines.push(cur); cur = wd; } else cur = t2; }
+    lines.push(cur);
+    const h = 30 + lines.length * 17 + pad;
+    ctx.fillStyle = "rgba(8,10,16,0.84)"; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = "#c9b27a"; ctx.fillRect(x, y, 3, h);
+    ctx.fillStyle = "#c9b27a"; ctx.font = "bold 12px 'Trebuchet MS', sans-serif"; ctx.fillText("?  TUTORIAL  ·  " + tx[0], x + pad + 2, y + 20);
+    ctx.fillStyle = "#e4e8e0"; ctx.font = "13px 'Trebuchet MS', sans-serif";
+    lines.forEach((ln, i) => ctx.fillText(ln, x + pad + 2, y + 40 + i * 17));
+    ctx.restore();
+  },
+};
 // El bosque te recuerda: donde moriste queda tu linterna con una nota tuya, y cada muerte revela un recuerdo.
 const TDMemory = {
   KEY: "sombra_muertes",
@@ -492,6 +557,7 @@ const TDWorld = {
     const p = this.prof;
     this.t += dt;
     TDSanity.update(g, dt);
+    TDTuto.update(g, dt);
     if (this.flash > 0) this.flash -= dt * 1.6;
     if (this.thunderIn >= 0 && (this.thunderIn -= dt) < 0) { this.thunderIn = -1; Sound.thunder(p && p.rain >= 1 ? 0.8 : 0.45); TDBark.later("thunder", 1.2); }
     const pl = g.player, W = g.W, H = g.H;

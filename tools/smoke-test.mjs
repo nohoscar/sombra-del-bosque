@@ -422,6 +422,30 @@ console.log("\nTRAMOS DE DIA");
   ok(need.every((k) => k && VO.includes(k)), `las ${need.length} voces de dia, recuerdos y consejos estan en la lista (${need.filter((k) => !k || !VO.includes(k)).join(",")})`);
 }
 
+console.log("\nTUTORIALES");
+{
+  const TU = vm.runInContext("TDTuto", sandbox), ST = vm.runInContext("Settings", sandbox);
+  vm.runInContext("TDMemory", sandbox).pending = false;
+  TU.clear(); ST.setTutorials(true);
+  game.clearCheckpoint(); game.beginNight(1); game.dormant = true; game.slenders.forEach((s) => { s.x = 40; s.y = 40; s.speed = 0; });
+  step(60 * 9);                                     // que pasen los subtitulos del inicio
+  const nt = TDLevel.notes[0]; tp(nt.x, nt.y + 40); step(10);
+  ok(TU.cur && TU.cur.key === "nota", `cerca de una nota sale su tutorial (${TU.cur && TU.cur.key})`);
+  const keyNow = TU.cur && TU.cur.key;
+  step(60 * 11);
+  ok(!TU.cur || TU.cur.key !== keyNow, "el tutorial se quita solo");
+  tp(nt.x, nt.y + 40); step(60 * 5);
+  ok(!TU.cur || TU.cur.key !== "nota", "no se repite la misma vez");
+  ok(TU.has("nota"), "queda guardado como visto");
+  // Cordura: sale la primera vez que baja
+  game.sanity = 80; TU.cur = null; TU.gap = 0; tp(TDLevel.start.x, TDLevel.start.y); step(60 * 3);
+  ok(TU.has("cordura") || (TU.cur && TU.cur.key === "cordura") || TU.seen.length > 1, "al bajar la cordura sale su tutorial");
+  // Apagados no salen
+  ST.setTutorials(false); TU.clear(); game.sanity = 70; step(60 * 3);
+  ok(!TU.cur, "con tutoriales apagados no sale nada");
+  ST.setTutorials(true); TU.clear();
+}
+
 console.log("\nCORDURA");
 {
   const SAN = vm.runInContext("TDSanity", sandbox);

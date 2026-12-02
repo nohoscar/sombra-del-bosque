@@ -6,6 +6,10 @@ const Settings = {
     try { localStorage.setItem("sombra_menos_destellos", v ? "1" : "0"); } catch (e) {}
   },
 
+  // Tutoriales: avisos la primera vez que pasa algo nuevo
+  tutorials: (() => { try { return localStorage.getItem("sombra_tutorial") !== "0"; } catch (e) { return true; } })(),
+  setTutorials(v) { this.tutorials = !!v; try { localStorage.setItem("sombra_tutorial", v ? "1" : "0"); } catch (e) {} },
+
   // Calidad de las cinematicas en video: auto | 576 | 720 | 1080
   videoQuality: (() => { try { return localStorage.getItem("sombra_video") || "auto"; } catch (e) { return "auto"; } })(),
   VIDEO_STEPS: ["auto", "576", "720", "1080"],
