@@ -123,6 +123,7 @@ const Sound = {
     "n2_dibujo", "n2_final", "n2_cab1", "n2_cab2", "n2_cab3", "n1_baliza_on", "c5_2",
     "b_bat1", "b_bat2", "b_bat0", "b_batnew", "b_tired1", "b_tired2", "b_hide", "b_near", "b_fear", "b_chase", "b_safe", "b_idle",
     "b_wolf", "b_thunder", "b_fire", "b_rain", "b_llorona", "b_jeff", "b_jeffgone", "ll_1", "ll_2", "ll_3", "j_1", "j_2", "j_3",
+    "a1_ruiz_1", "a1_alex_1", "a1_ruiz_2", "a1_alex_2", "a1_ruiz_3", "a1_alex_3", "a1_gorra",
   ],
   voices: {},
   _voiceSrc: null,

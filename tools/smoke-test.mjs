@@ -109,6 +109,7 @@ console.log("\nNOCHE 1: RIO Y BALIZA");
   game.slenders.forEach((s) => { s.state = "patrol"; s.detection = 0; });
   const ru = TDLevel.props.find((q) => q.kind === "ruiz"), gor = TDLevel.props.find((q) => q.kind === "gorra");
   ok(!!ru && !!gor, "Acto 1: hay guardabosques y gorra");
+  ok(["a1_ruiz_1", "a1_alex_1", "a1_ruiz_2", "a1_alex_2", "a1_ruiz_3", "a1_alex_3", "a1_gorra"].every((k) => sandbox.__api.Sound.VOICES.includes(k)), "Acto 1: las 7 voces estan en la lista que se carga");
   for (const n of TDLevel.notes) n.collected = false; ru.hidden = false; step(2);
   tp(ru.x, ru.y + 20); Input.press("interact"); step(40); Input.release("interact"); step(2);
   ok(ru.done && Story.flags.ruiz && Story.timers.length >= 6, "Acto 1: hablar con Ruiz arranca la conversacion");
