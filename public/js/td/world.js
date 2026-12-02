@@ -153,6 +153,69 @@ const TDPieces = {
     g.say(first ? "Una caja de musica... la de Tommy. Esto es solo una pieza. Debe haber mas." : `Otra pieza de la caja de Tommy: ${this.NAME[k]}. (${this.count()}/5)`, 5);
   },
 };
+// El bosque te recuerda: donde moriste queda tu linterna con una nota tuya, y cada muerte revela un recuerdo.
+const TDMemory = {
+  KEY: "sombra_muertes",
+  FRAGS: [
+    ["1953", "Elias, 10 anos, no volvio del bosque.\nSu madre lo busco todas las noches, hasta que ya no pudo mas."],
+    ["1971", "Daniel, 9 anos, dijo que oia un llanto entre los pinos.\nSu hermano mayor, de 12, corrio. Solo uno volvio a casa."],
+    ["1985", "Campamento Willow. Doce ninos.\nLa consejera conto las literas: falta una. Nadie recuerda de quien era."],
+    ["1985", "Guardabosques Miller, dia catorce:\n'Nunca hay cuerpos. Los perros se sientan y miran hacia arriba.'"],
+    ["PAPA", "Papa guarda una caja de musica en su cuarto.\nNunca la abre. Nunca dijo de quien era."],
+    ["SIN FECHA", "Alguien cuida a los ninos que se pierden en el bosque.\nNo se si es bueno o malo. Nadie lo ha visto de frente."],
+    ["1998", "Tommy dibujo a su amigo, el senor muy alto.\nAbajo escribio: 'el me cuida'. Yo me reia."],
+    ["LA PUERTA", "Una sola vez cada trece anos, el bosque abre una puerta.\nSe abre una sola vez. Y solo para uno."],
+  ],
+  ADVICE: {
+    esbelto: "Aqui me alcanzo el Esbelto. Corri, y eso le gusta.\nSi me escondo en un arbusto y aguanto la respiracion, me pierde.",
+    llorona: "Aqui me alcanzo su llanto. Alumbre y corri, y se lanzo contra mi.\nQuedarme quieto y sin luz. No correr. La fogata la frena.",
+    jeff: "Aqui me atrapo Jeff. Se rie antes de llegar.\nLa luz lo frena un instante. No darle la espalda.",
+    cordura: "Aqui perdi la cabeza. Oia a Tommy y no estaba.\nHay cosas suyas por el bosque. Y una luz segura ayuda.",
+  },
+  TALK: { 2: "...otra vez.", 5: "Cada vez que caes, yo te recuerdo. No me tengas miedo.", 10: "Sigue. Yo tambien me canse de esperar." },
+  total: null, session: 0, last: null, pending: false, gift: false, eggDone: false,
+  _load() { if (this.total !== null) return; try { this.total = parseInt(localStorage.getItem(this.KEY) || "0", 10) || 0; } catch (e) { this.total = 0; } },
+  record(g) {
+    this._load(); this.total++; this.session++; this.pending = true;
+    try { localStorage.setItem(this.KEY, String(this.total)); } catch (e) {}
+    this.last = { night: g.night, x: g.player.x, y: g.player.y, cause: g.deathBy || "esbelto" };
+  },
+  apply(g, i) {
+    if (!this.pending) return;
+    this.pending = false;
+    const L = this.last, n = this.total;
+    // Tu linterna donde caiste (y el Esbelto, si fue el, te espera cerca)
+    if (L && L.night === i && !TDLevel.room) {
+      const t = TDLevel.tileAtPx(L.x, L.y);
+      TDLevel.props.push({ x: L.x, y: L.y, tile: t, kind: "rastro", lit: false, cause: L.cause });
+      if (L.cause === "esbelto" && !g.dormant && g.slenders.length) {
+        const s0 = TDLevel.tileAtPx(TDLevel.start.x, TDLevel.start.y);
+        if (Math.hypot(t.c - s0.c, t.r - s0.r) > 14) {
+          const sp = TDLevel._snapOpen(t.c, t.r), s = g.slenders[0];
+          s.x = sp.c * TDLevel.TILE + TDLevel.TILE / 2; s.y = sp.r * TDLevel.TILE + TDLevel.TILE / 2;
+        }
+      }
+    }
+    if (this.gift) { this.gift = false; g.player.battery = 100; Story.after(2, () => g.hint("Tommy te guardo una pila. Bateria al maximo", 5)); }
+    const f = this.FRAGS[n - 1];
+    if (f) Story.after(2.5, () => {
+      if (g.state !== "playing") return;
+      g.state = "note";
+      g._emit("note", { kind: "diario", title: `RECUERDO ${n}/${this.FRAGS.length}  ·  ${f[0]}`, text: f[1] });
+    });
+    if (this.TALK[n]) Story.after(this.FRAGS[n - 1] ? 14 : 4, () => {
+      if (g.state !== "playing") return;
+      const b = Sound.clips["whisper" + (1 + Math.floor(Math.random() * 3))];
+      if (b && Sound.started) { const c = Sound.ctx, src = c.createBufferSource(), gn = c.createGain(); src.buffer = b; gn.gain.value = 0.5; src.connect(gn); Sound._pan(0, gn); src.start(); }
+      g.say("El Esbelto: " + this.TALK[n], 5, null);
+    });
+  },
+  onMarker(g, q) {
+    g.player.battery = Math.min(100, g.player.battery + 30);
+    g.state = "note";
+    g._emit("note", { kind: "diario", title: "MI LINTERNA", text: this.ADVICE[q.cause] || this.ADVICE.esbelto });
+  },
+};
 // Cordura: baja en la oscuridad y cerca de lo que te persigue. Con poca, oyes y ves cosas que no estan.
 // Se recupera con cosas de Tommy (dulces, dibujos...) y junto a una luz segura. A cero, pierdes.
 const TDSanity = {
@@ -343,6 +406,7 @@ const TDWorld = {
     brasero: { hold: 1.6, label: "Encendiendo el brasero", noisy: true, lit: true, safe: 200 },
     ruiz: { hold: 0.25, label: "Hablando con Ruiz" },
     consuelo: { hold: 0.5, label: "Tomando algo de Tommy", sanity: 25 },
+    rastro: { hold: 0.6, label: "Recogiendo tu linterna", marker: true },
     gorra: { hold: 0.8, label: "Descolgando la gorra" },
   },
   count(kind, doneOnly = true) {
@@ -703,6 +767,18 @@ const TDWorld = {
       else if (v === "dibujo") { ctx.fillStyle = "#e8e2cf"; ctx.fillRect(x - 9, y - 14, 18, 14); ctx.strokeStyle = "#d05a3a"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - 6, y - 4); ctx.lineTo(x - 1, y - 11); ctx.lineTo(x + 4, y - 5); ctx.lineTo(x + 7, y - 9); ctx.stroke(); }
       else if (v === "foto") { ctx.fillStyle = "#d9d4c4"; ctx.fillRect(x - 9, y - 14, 18, 14); ctx.fillStyle = "#6a7a8a"; ctx.fillRect(x - 7, y - 12, 14, 8); ctx.fillStyle = "#2a2a2a"; ctx.fillRect(x - 3, y - 10, 2, 4); ctx.fillRect(x + 1, y - 10, 2, 4); }
       else { ctx.strokeStyle = "#c9c9d6"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y - 12, 4, 0, 6.2832); ctx.stroke(); ctx.fillStyle = "#c9c9d6"; ctx.fillRect(x - 1, y - 8, 2, 8); ctx.fillStyle = "#4a8ad0"; ctx.fillRect(x - 5, y - 2, 10, 5); }
+    } else if (pr.kind === "rastro") {
+      // Tu linterna tirada donde moriste, con un brillo rojo que late
+      if (done) { ctx.restore(); return; }
+      const k = 0.5 + 0.5 * Math.sin(t * 3);
+      ctx.globalCompositeOperation = "lighter";
+      const gr = ctx.createRadialGradient(x, y, 2, x, y, 48);
+      gr.addColorStop(0, `rgba(255,70,60,${0.35 * k})`); gr.addColorStop(1, "rgba(255,70,60,0)");
+      ctx.fillStyle = gr; ctx.fillRect(x - 48, y - 48, 96, 96);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.save(); ctx.translate(x, y); ctx.rotate(-0.5);
+      ctx.fillStyle = "#4a4f58"; ctx.fillRect(-12, -3, 18, 6); ctx.fillStyle = "#e8d878"; ctx.fillRect(6, -4, 6, 8);
+      ctx.restore();
     } else if (pr.kind === "caja") {
       ctx.fillStyle = "#3b3f45"; ctx.fillRect(x - 5, y - 4, 10, 22);
       ctx.fillStyle = "#5d636b"; ctx.fillRect(x - 17, y - 34, 34, 34);
@@ -793,6 +869,7 @@ const TDWorld = {
       this.restore(target);
       if (cfg.piece) TDPieces.take(g, target);
       else if (cfg.sanity) TDSanity.add(g, cfg.sanity, target.name || "Algo de Tommy");
+      else if (cfg.marker) TDMemory.onMarker(g, target);
       else Story.onProp(g, target);
     }
   },

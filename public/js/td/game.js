@@ -49,6 +49,7 @@ class TDGame {
     TDEntities.start(this, i);
     this._cpKey = null;
     this._applyCheckpoint(i);
+    TDMemory.apply(this, i);
   }
   nextNight() { this.beginNight(this.night + 1); }
   retry() { this.beginNight(this.night); }
@@ -436,6 +437,7 @@ class TDGame {
   _lose() {
     this.deathBy = (typeof TDEntities !== "undefined" && TDEntities.cause) ? TDEntities.cause(this) : "esbelto";
     this.state = "gameover"; Sound.stinger(); Sound.stopReading(); Sound.stopAmbience();
+    TDMemory.record(this);
     this._emit("gameover", { night: this.night + 1 });
   }
   _winNight() {

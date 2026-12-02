@@ -218,9 +218,89 @@ window.addEventListener("load", () => {
     });
   });
   $("beta-end-btn").addEventListener("click", () => { hide($("beta-end")); backToMenu(); });
+  // Easter egg: al morir 3 veces se oye reir a Tommy. Mini juego de 25 s: atrapa dulces y esquiva las sombras.
+  function playEscondidas(done) {
+    const ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:#05060a;display:flex;align-items:center;justify-content:center;touch-action:none";
+    const cv = document.createElement("canvas"); cv.width = 960; cv.height = 540;
+    cv.style.cssText = "max-width:100%;max-height:100%;aspect-ratio:16/9;background:#0a0d18";
+    ov.appendChild(cv); document.body.appendChild(ov);
+    const c = cv.getContext("2d");
+    const st = { x: 480, vx: 0, t: 25, score: 0, lives: 3, items: [], spawn: 0, hit: 0, over: false, tick: 0 };
+    const keys = {};
+    const onKey = (e, v) => { keys[e.key.toLowerCase()] = v; if (v && e.key === "Escape") finish(true); };
+    const kd = (e) => onKey(e, true), ku = (e) => onKey(e, false);
+    window.addEventListener("keydown", kd); window.addEventListener("keyup", ku);
+    cv.addEventListener("pointermove", (e) => { const r = cv.getBoundingClientRect(); st.x = Math.max(30, Math.min(930, (e.clientX - r.left) / r.width * 960)); });
+    cv.addEventListener("pointerdown", (e) => { const r = cv.getBoundingClientRect(); st.x = Math.max(30, Math.min(930, (e.clientX - r.left) / r.width * 960)); });
+    let last = performance.now(), raf = 0, msg = "";
+    function finish(quit) {
+      cancelAnimationFrame(raf); window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku);
+      const won = !quit && st.lives > 0 && st.score >= 8;
+      if (won) TDMemory.gift = true;
+      if (quit) { ov.remove(); done(false); return; }
+      msg = won ? "Tommy se rio. Te guardo una pila." : "Tommy se escondio. Ya volvera.";
+      st.over = true; draw();
+      setTimeout(() => { ov.remove(); done(won); }, 2600);
+    }
+    function draw() {
+      c.fillStyle = "#0a0d18"; c.fillRect(0, 0, 960, 540);
+      for (let i = 0; i < 40; i++) { c.fillStyle = "rgba(220,230,255,0.5)"; c.fillRect((i * 97) % 960, (i * 53) % 300, 2, 2); }
+      c.fillStyle = "#10151f"; c.fillRect(0, 470, 960, 70);
+      for (const it of st.items) {
+        if (it.bad) {
+          c.fillStyle = "#1c1030"; c.beginPath(); c.arc(it.x, it.y, 22, 0, 6.28); c.fill();
+          c.fillStyle = "#e8e8ff"; c.fillRect(it.x - 9, it.y - 6, 5, 7); c.fillRect(it.x + 4, it.y - 6, 5, 7);
+        } else {
+          c.fillStyle = "#ff6a9a"; c.beginPath(); c.arc(it.x, it.y, 11, 0, 6.28); c.fill();
+          c.fillStyle = "#ffd0e0"; c.fillRect(it.x - 20, it.y - 4, 8, 8); c.fillRect(it.x + 12, it.y - 4, 8, 8);
+        }
+      }
+      const flick = st.hit > 0 && Math.floor(st.hit * 14) % 2;
+      if (!flick) {
+        c.fillStyle = "#e0793a"; c.fillRect(st.x - 14, 430, 28, 36);
+        c.fillStyle = "#e8c6a4"; c.beginPath(); c.arc(st.x, 418, 15, 0, 6.28); c.fill();
+        c.fillStyle = "#3a2a1c"; c.fillRect(st.x - 15, 402, 30, 8);
+        c.fillStyle = "#2a3a6a"; c.fillRect(st.x - 12, 466, 10, 14); c.fillRect(st.x + 2, 466, 10, 14);
+      }
+      c.fillStyle = "#cfd6e8"; c.font = "20px Georgia, serif"; c.textAlign = "left";
+      c.fillText(`Dulces: ${st.score}   Vidas: ${"♥".repeat(Math.max(0, st.lives))}   ${Math.ceil(Math.max(0, st.t))}s`, 24, 36);
+      c.textAlign = "center";
+      if (st.tick < 3.5 && !st.over) { c.fillStyle = "rgba(230,230,255,0.85)"; c.font = "italic 24px Georgia, serif"; c.fillText("Tommy quiere jugar. Atrapa los dulces. Esquiva las sombras.", 480, 250); }
+      if (st.over) { c.fillStyle = "rgba(0,0,0,0.7)"; c.fillRect(0, 200, 960, 100); c.fillStyle = "#f0e8d4"; c.font = "italic 30px Georgia, serif"; c.fillText(msg, 480, 260); }
+    }
+    function loop(now) {
+      const dt = Math.min(0.05, (now - last) / 1000); last = now; st.tick += dt;
+      const dir = (keys["arrowright"] || keys["d"] ? 1 : 0) - (keys["arrowleft"] || keys["a"] ? 1 : 0);
+      st.x = Math.max(30, Math.min(930, st.x + dir * 460 * dt));
+      st.t -= dt; st.hit = Math.max(0, st.hit - dt); st.spawn -= dt;
+      if (st.spawn <= 0) { st.spawn = 0.45 + Math.random() * 0.35; st.items.push({ x: 40 + Math.random() * 880, y: -20, v: 170 + Math.random() * 110 + (25 - st.t) * 4, bad: Math.random() < 0.34 }); }
+      for (const it of st.items) {
+        it.y += it.v * dt;
+        if (Math.abs(it.x - st.x) < 30 && it.y > 405 && it.y < 470 && !it.gone) {
+          it.gone = true;
+          if (it.bad) { if (st.hit <= 0) { st.lives--; st.hit = 1.2; try { Sound.hit(); } catch (e) {} } } else { st.score++; try { Sound.chime(); } catch (e) {} }
+        }
+      }
+      st.items = st.items.filter((it) => !it.gone && it.y < 560);
+      draw();
+      if (st.t <= 0 || st.lives <= 0) { finish(false); return; }
+      raf = requestAnimationFrame(loop);
+    }
+    raf = requestAnimationFrame(loop);
+  }
   game.on("gameover", (d) => {
     Cinematic.play(Cinematic.deathScene(game.deathBy), () => {
       gameoverText.textContent = `Caiste en ${TDLevel.getInfo(d.night - 1).label}. El bosque te reclamo, como a los demas.`;
+      // Easter egg: a la tercera muerte de la sesion se oye reir a un nino
+      let egg = $("egg-btn");
+      if (!egg) {
+        egg = document.createElement("button"); egg.id = "egg-btn"; egg.className = $("retry-btn").className;
+        egg.textContent = "¿Oyes a alguien reirse?"; egg.style.display = "none";
+        $("retry-btn").insertAdjacentElement("afterend", egg);
+        egg.addEventListener("click", () => { egg.style.display = "none"; hide(gameoverScreen); playEscondidas((won) => { show(gameoverScreen); if (!won) egg.style.display = ""; else TDMemory.eggDone = true; }); });
+      }
+      egg.style.display = (TDMemory.session === 3 && !TDMemory.eggDone) ? "" : "none";
       show(gameoverScreen);
     });
   });

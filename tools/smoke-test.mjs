@@ -401,6 +401,19 @@ console.log("\nCORDURA");
   game.sanity = 0; step(3);
   ok(game.state === "gameover", `con cordura 0 pierdes (estado: ${game.state})`);
   ok(game.deathBy === "cordura" && Cinematic.deathScene("cordura") !== Cinematic.deathScene("esbelto"), `la muerte es la de cordura (${game.deathBy})`);
+  {
+    const MEM = vm.runInContext("TDMemory", sandbox), dx = MEM.last.x, dy = MEM.last.y, before = MEM.total;
+    ok(MEM.total >= 1 && MEM.last.cause === "cordura", "el bosque anota donde moriste");
+    game.clearCheckpoint(); game.beginNight(2); game.dormant = true;
+    const rs = TDLevel.props.find((q) => q.kind === "rastro");
+    ok(!!rs && Math.hypot(rs.x - dx, rs.y - dy) < 1, "al reintentar, tu linterna esta donde caiste");
+    game.player.battery = 10; tp(rs.x, rs.y + 20); Input.press("interact"); step(60 * 0.9); Input.release("interact"); step(2);
+    ok(rs.done && game.player.battery >= 40 && game.state === "note", `la linterna da bateria y una nota (bateria ${Math.round(game.player.battery)}, estado ${game.state})`);
+    game.state = "playing";
+    step(60 * 3);
+    ok(MEM.pending === false && before >= 1, "el recuerdo de la muerte se muestra");
+    game.state = "playing";
+  }
   game.clearCheckpoint(); game.beginNight(2);
 }
 
