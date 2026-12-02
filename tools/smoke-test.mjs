@@ -422,6 +422,22 @@ console.log("\nTRAMOS DE DIA");
   ok(need.every((k) => k && VO.includes(k)), `las ${need.length} voces de dia, recuerdos y consejos estan en la lista (${need.filter((k) => !k || !VO.includes(k)).join(",")})`);
 }
 
+console.log("\nCUADERNO");
+{
+  const NB = vm.runInContext("TDNotebook", sandbox);
+  vm.runInContext("TDMemory", sandbox).pending = false;
+  NB.clear(); game.clearCheckpoint(); game.beginNight(1); game.dormant = true;
+  const n0 = TDLevel.notes[0];
+  ok(NB.add({ kind: n0.kind, title: n0.title, text: n0.text }, game) === true && NB.count() === 1, "leer una nota la guarda en el cuaderno");
+  ok(NB.add({ kind: n0.kind, title: n0.title, text: n0.text }, game) === false && NB.count() === 1, "la misma nota no se repite");
+  ok(NB.concluir(game) === false, "sin todas las notas, Alex no concluye");
+  for (const n of TDLevel.notes) n.collected = true;
+  ok(NB.concluir(game) === true && NB.list.some((e) => e.concl), "con todas las notas, Alex escribe su conclusion");
+  ok(NB.concluir(game) === false, "la conclusion se escribe una sola vez");
+  const gr = NB.groups(); ok(gr.length === 1 && /ACTO|NOCHE/.test(NB.label(gr[0])), `el cuaderno se ordena por acto (${NB.label(gr[0])})`);
+  NB.clear(); ok(NB.count() === 0, "nueva partida limpia el cuaderno");
+}
+
 console.log("\nTUTORIALES");
 {
   const TU = vm.runInContext("TDTuto", sandbox), ST = vm.runInContext("Settings", sandbox);
@@ -472,7 +488,8 @@ console.log("\nCORDURA");
     game.clearCheckpoint(); game.beginNight(2); game.dormant = true;
     const rs = TDLevel.props.find((q) => q.kind === "rastro");
     ok(!!rs && Math.hypot(rs.x - dx, rs.y - dy) < 1, "al reintentar, tu linterna esta donde caiste");
-    game.player.battery = 10; tp(rs.x, rs.y + 20); Input.press("interact"); step(60 * 0.9); Input.release("interact"); step(2);
+    game.player.battery = 10; TDLevel.props.filter((q) => q.kind === "consuelo" || q.kind.startsWith("pieza_")).forEach((q) => { q.done = true; });
+    tp(rs.x, rs.y + 20); Input.press("interact"); step(60 * 0.9); Input.release("interact"); step(2);
     ok(rs.done && game.player.battery >= 40 && game.state === "note", `la linterna da bateria y una nota (bateria ${Math.round(game.player.battery)}, estado ${game.state})`);
     game.state = "playing";
     step(60 * 3);
