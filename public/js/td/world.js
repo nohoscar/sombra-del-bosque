@@ -252,6 +252,8 @@ const TDWorld = {
     piedra: { hold: 2.0, label: "Rompiendo la piedra", noisy: true },
     piedra_tommy: { hold: 2.6, label: "Rompiendo la piedra", noisy: true },
     brasero: { hold: 1.6, label: "Encendiendo el brasero", noisy: true, lit: true, safe: 200 },
+    ruiz: { hold: 0.25, label: "Hablando con Ruiz" },
+    gorra: { hold: 0.8, label: "Descolgando la gorra" },
   },
   count(kind, doneOnly = true) {
     return TDLevel.props.filter((q) => q.kind === kind && (!doneOnly || q.done)).length;
@@ -516,7 +518,7 @@ const TDWorld = {
   // ---- Sprites de las tareas ----
   sprites(items, ctx, g) {
     for (const pr of TDLevel.props) {
-      if (!this.TASKS[pr.kind]) continue;
+      if (!this.TASKS[pr.kind] || pr.hidden) continue;
       items.push({ y: pr.y + 16, fn: () => this._drawTask(ctx, pr) });
     }
     for (const gh of this.ghosts) items.push({ y: gh.y + 10, fn: () => this._drawGhost(ctx, gh) });
@@ -570,6 +572,31 @@ const TDWorld = {
       else if (kind === "cilindro") { ctx.fillRect(x - 9, y - 12, 18, 14); ctx.fillStyle = "#7d5f1c"; for (let i = 0; i < 6; i++) ctx.fillRect(x - 8 + i * 3, y - 10 + (i * 5) % 9, 1.6, 1.6); }
       else if (kind === "tapa") { ctx.fillStyle = "#7a5230"; ctx.fillRect(x - 13, y - 10, 26, 12); ctx.fillStyle = "#c9a24a"; ctx.fillRect(x - 3, y - 7, 6, 6); }
       else { ctx.beginPath(); ctx.arc(x, y - 14, 3.5, 0, 6.2832); ctx.fill(); ctx.beginPath(); ctx.moveTo(x - 8, y + 2); ctx.lineTo(x, y - 10); ctx.lineTo(x + 8, y + 2); ctx.closePath(); ctx.fill(); }
+    } else if (pr.kind === "ruiz") {
+      // Guardabosques Ruiz: abrigo verde, sombrero, linterna en la mano
+      const sway = Math.sin(t * 1.3) * 0.6;
+      ctx.fillStyle = "#2d3a2a"; ctx.fillRect(x - 8, y - 18 + sway, 16, 26);           // abrigo
+      ctx.fillStyle = "#222b21"; ctx.fillRect(x - 7, y + 6, 6, 8); ctx.fillRect(x + 1, y + 6, 6, 8);   // botas
+      ctx.fillStyle = "#c79a76"; ctx.beginPath(); ctx.arc(x, y - 24 + sway, 6, 0, 6.2832); ctx.fill();    // cara
+      ctx.fillStyle = "#4a3b22"; ctx.fillRect(x - 10, y - 29 + sway, 20, 3); ctx.fillRect(x - 6, y - 36 + sway, 12, 8);   // sombrero
+      ctx.fillStyle = "#d9c37a"; ctx.fillRect(x + 8, y - 8, 4, 5);                       // linterna
+      ctx.globalCompositeOperation = "lighter";
+      const gr = ctx.createRadialGradient(x + 10, y - 6, 2, x + 10, y - 6, 46);
+      gr.addColorStop(0, "rgba(255,230,160,0.35)"); gr.addColorStop(1, "rgba(255,230,160,0)");
+      ctx.fillStyle = gr; ctx.fillRect(x - 40, y - 52, 100, 100);
+      ctx.globalCompositeOperation = "source-over";
+    } else if (pr.kind === "gorra") {
+      // La gorra de Daniel, colgada de una rama
+      if (done) { ctx.restore(); return; }
+      const k = 0.6 + 0.4 * Math.sin(t * 2 + x), sw = Math.sin(t * 1.4) * 2;
+      ctx.globalCompositeOperation = "lighter";
+      const gr = ctx.createRadialGradient(x, y - 18, 2, x, y - 18, 60);
+      gr.addColorStop(0, `rgba(190,215,255,${0.4 * k})`); gr.addColorStop(1, "rgba(190,215,255,0)");
+      ctx.fillStyle = gr; ctx.fillRect(x - 60, y - 78, 120, 120);
+      ctx.globalCompositeOperation = "source-over";
+      ctx.strokeStyle = "#3a2e22"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 14, y - 40); ctx.lineTo(x + 14, y - 40); ctx.stroke();
+      ctx.fillStyle = "#3d5a8a"; ctx.beginPath(); ctx.ellipse(x + sw * 0.4, y - 30, 9, 7, 0, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = "#2c4268"; ctx.fillRect(x - 11 + sw * 0.4, y - 30, 14, 3);
     } else if (pr.kind === "caja") {
       ctx.fillStyle = "#3b3f45"; ctx.fillRect(x - 5, y - 4, 10, 22);
       ctx.fillStyle = "#5d636b"; ctx.fillRect(x - 17, y - 34, 34, 34);
@@ -643,7 +670,7 @@ const TDWorld = {
     let target = null;
     for (const pr of TDLevel.props) {
       const cfg = this.TASKS[pr.kind];
-      if (!cfg || pr.done) continue;
+      if (!cfg || pr.done || pr.hidden) continue;
       if (Math.hypot(p.x - pr.x, p.y - pr.y) < 50) { target = pr; break; }
     }
     for (const pr of TDLevel.props) if (pr !== target && pr.prog) pr.prog = 0;

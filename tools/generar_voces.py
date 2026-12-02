@@ -27,6 +27,7 @@ ALEX = ("vPrtQbTwtAoP87VnQmID", "Mateo Aragon")
 TOMMY = ("ihKwLOjVUMG4lgUI6meZ", "Leo")
 PAPA = ("ojGau167OE7nUATM1xDa", "Marto")
 MILLER = ("iDEmt5MnqUotdwCIVplo", "Enrique Mondragon")
+RUIZ = ("YoejkEMZaHndf2ayP6nE", "Navarro Voice")
 CONSEJERA = ("hHjbwzYZW17oh0p05AKv", "Gabriela")
 
 LINEAS = {
@@ -110,6 +111,14 @@ LINEAS = {
     "b_thunder": (ALEX, "[sobresaltado] ¡Ese trueno! [pausa] Casi me da un infarto."),
     "b_fire": (ALEX, "[asombrado, susurrando] Todo está ardiendo... [pausa] y no hay humo."),
     "b_rain": (ALEX, "[en voz baja] Llueve a cántaros. Perfecto."),
+    # Acto 1: el guardabosques Ruiz y la gorra de Daniel
+    "a1_ruiz_1": (RUIZ, "[firme, alzando la voz] ¡Oye, oye! El parque cerró hace una hora. Aquí no puedes pasar."),
+    "a1_alex_1": (ALEX, "[agitado, desesperado] Mi hermano entró. Tiene nueve años. Vi sus huellas."),
+    "a1_ruiz_2": (RUIZ, "[pausa, desvía la mirada, nervioso] ...Ahí no hay nada, muchacho. [en voz baja] Vete a tu casa. Es lo que hacen todos."),
+    "a1_alex_2": (ALEX, "[molesto] ¿Todos? ¿Cuáles todos?"),
+    "a1_ruiz_3": (RUIZ, "[suspira, en voz baja] Toma. Es una radio vieja. Si ves algo alto entre los pinos, no lo mires. [pausa] Y no uses el camino ancho. [apenas audible] Yo ya perdí a uno en ese bosque. Ándale, vete. Yo no te vi."),
+    "a1_alex_3": (ALEX, "[en voz baja, desconfiado] Sabe más de lo que dice."),
+    "a1_gorra": (ALEX, "[voz quebrada, en un susurro] Una gorra, colgada a dos metros. Adentro, bordado a mano: Daniel. [pausa] Es la gorra del recorte de mil novecientos setenta y uno. [con rabia contenida] Papá estuvo aquí. Y nunca me lo dijo."),
 }
 
 H = {"xi-api-key": clave(), "Content-Type": "application/json"}

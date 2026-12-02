@@ -286,7 +286,7 @@ const TDLevel = {
       const r0 = Math.max(3, Math.min(R - 4, Math.round(R * pr.at[1])));
       const { c, r } = maze ? this._snapOpen(c0, r0) : { c: c0, r: r0 };
       this._clearRadius(c, r, 2);
-      return { ...this.center(c, r), tile: { c, r }, kind: pr.kind, lit: pr.kind === "fogata" };
+      return { ...this.center(c, r), tile: { c, r }, kind: pr.kind, lit: pr.kind === "fogata", hidden: !!pr.hidden };
     });
     if (!maze) this.props.forEach((pr) => this._carve(3, 3, pr.tile.c, pr.tile.r));
 
@@ -554,7 +554,8 @@ const TDLevel = {
       outroVoice: "n1_tommy",
       cols: 44, rows: 28, density: 0.045, gens: 0, scene: "sendero",
       river: { bridge: 0.6 },
-      props: [{ kind: "baliza", at: [0.74, 0.7] }, { kind: "bombilla", at: [0.2, 0.86] }, { kind: "pieza_llave", at: [0.88, 0.14] }],
+      props: [{ kind: "baliza", at: [0.74, 0.7] }, { kind: "bombilla", at: [0.2, 0.86] }, { kind: "pieza_llave", at: [0.88, 0.14] },
+              { kind: "ruiz", at: [0.17, 0.15] }, { kind: "gorra", at: [0.84, 0.79], hidden: true }],
       slenders: [{ speed: 100, viewDist: 300, persistence: 0.55 }],
       notes: [
         { kind: "aviso", title: "AVISO DEL PARQUE (tachado)", text: "PROHIBIDO EL PASO PASADO EL ANOCHECER.\n\n[grabado con navaja]: 'no sirve. el no usa el sendero.'" },

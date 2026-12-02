@@ -118,11 +118,15 @@ const Story = {
     1: {
       start(g, S) {
         Sound.setMusic("calm");
-        S.after(1.0, () => g.say("Las huellas siguen el sendero. Las de Tommy... y otras.", 4.5, "n1_inicio"));
-        S.after(6.5, () => g.hint("Junta las 5 notas   ·   SHIFT: correr   ·   Arbustos: esconderte", 6));
+        S.after(0.8, () => g.hint("ACTO 1  ·  1.2  EL GUARDABOSQUES", 4));
+        S.after(4.8, () => g.hint("Hay un guardabosques en la entrada. E: hablar con el", 7));
+        S.after(14, () => { if (!S.flags.ruiz) g.say("Las huellas siguen el sendero. Las de Tommy... y otras.", 4.5, "n1_inicio"); });
       },
       update(g, S) {
         const p = g.player;
+        // La gorra solo aparece cuando la baliza ya esta prendida
+        const gr = TDLevel.props.find((q) => q.kind === "gorra"), bz0 = TDLevel.props.find((q) => q.kind === "baliza");
+        if (gr) gr.hidden = !(bz0 && bz0.lit);
         if (p.hidden && !S.flags.arbusto) {
           S.flags.arbusto = true;
           g.say("Aqui no me ve. Creo.", 2.5, "n1_arbusto");
@@ -148,12 +152,42 @@ const Story = {
       onNote(g, S) {
         const got = TDLevel.notes.filter((n) => n.collected).length;
         if (got >= 2) S.flags.avistar = true;
-        if (got === TDLevel.notes.length) S.after(1, () => g.hint("La baliza no tiene bombilla. Busca algo que brille entre los pinos.", 6));
+        if (got === TDLevel.notes.length) {
+          g.hint("1.4  ·  LA BALIZA", 4);
+          S.after(4.5, () => g.hint("La baliza no tiene bombilla. Busca algo que brille entre los pinos.", 6));
+        }
       },
       // La baliza: ilumina el camino a la salida... y le avisa que estas aqui
       onProp(g, S, pr) {
+        if (pr.kind === "ruiz") {
+          S.flags.ruiz = true;
+          // Conversacion con Ruiz: cada linea espera a que termine la anterior
+          const seq = [
+            ["a1_ruiz_1", "Ruiz: ¡Oye, oye! El parque cerró hace una hora. Aquí no puedes pasar.", 3.84],
+            ["a1_alex_1", "Alex: Mi hermano entró. Tiene nueve años. Vi sus huellas.", 3.2],
+            ["a1_ruiz_2", "Ruiz: ...Ahí no hay nada, muchacho. Vete a tu casa. Es lo que hacen todos.", 3.52],
+            ["a1_alex_2", "Alex: ¿Todos? ¿Cuáles todos?", 2.08],
+            ["a1_ruiz_3", "Ruiz: Toma, una radio vieja. Si ves algo alto entre los pinos, no lo mires. Y no uses el camino ancho. Yo ya perdí a uno en ese bosque. Vete. Yo no te vi.", 14.9],
+            ["a1_alex_3", "Alex: Sabe más de lo que dice.", 1.5],
+          ];
+          let t = 0;
+          for (const [v, txt, d] of seq) { const at = t; S.after(at, () => g.say(txt, d, v)); t += d + 0.5; }
+          S.after(t, () => { g.hint("1.3  ·  LAS HUELLAS", 4); g.say("Las huellas siguen el sendero. Las de Tommy... y otras.", 4.5, "n1_inicio"); });
+          S.after(t + 5, () => g.hint("Junta las 5 notas   ·   SHIFT: correr   ·   Arbustos: esconderte", 6));
+          return;
+        }
+        if (pr.kind === "gorra") {
+          S.flags.gorra = true;
+          Sound.hit();
+          g.state = "note";
+          g._emit("note", { kind: "policial", title: "LA GORRA", voice: "a1_gorra",
+            text: "Una gorra azul, vieja, colgada de un pino a dos metros.\nAdentro, bordado a mano: DANIEL.\n\nEs la misma gorra del recorte de 1971.\nPapa estuvo aqui. Y nunca me lo dijo." });
+          S.after(0.5, () => g.hint("FIN DEL ACTO 1", 5));
+          return;
+        }
         if (pr.kind === "bombilla") { Sound.hit(); g.say("La bombilla de la baliza. Ahora a prenderla... aunque el me va a ver.", 5); return; }
         if (pr.kind !== "baliza") return;
+        S.after(8, () => g.hint("Algo cuelga de un pino, cerca del camino.", 6));
         Sound.hit();
         g.static = Math.min(100, g.static + 20);
         g.say("Ya se donde esta la salida. Y el ya sabe donde estoy.", 4.5, "n1_baliza_on");
@@ -167,6 +201,8 @@ const Story = {
         const bz = TDLevel.props.find((q) => q.kind === "baliza");
         if (!TDWorld.count("bombilla")) return "Encuentra la bombilla de la baliza";
         if (bz && !bz.lit) return "Prende la baliza del sendero";
+        const gr = TDLevel.props.find((q) => q.kind === "gorra");
+        if (gr && !gr.done) return "Revisa lo que cuelga cerca de la baliza";
         return "Sigue el camino iluminado hasta la salida";
       },
       exitBlock(g) {
@@ -175,6 +211,8 @@ const Story = {
         const bz = TDLevel.props.find((q) => q.kind === "baliza");
         if (!TDWorld.count("bombilla")) return "Esta muy oscuro. A la baliza le falta la bombilla.";
         if (bz && !bz.lit) return "Esta muy oscuro. Prende la baliza primero.";
+        const gr = TDLevel.props.find((q) => q.kind === "gorra");
+        if (gr && !gr.done) return "Algo cuelga de un pino cerca de la baliza. Revisalo.";
         return null;
       },
     },
