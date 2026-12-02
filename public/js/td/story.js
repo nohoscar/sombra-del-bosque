@@ -73,7 +73,7 @@ const Story = {
       start(g, S) {
         Sound.setMusic("home");
         S.after(0.8, () => g.hint("ACTO 1  ·  1.2  EL GUARDABOSQUES", 4));
-        S.after(2.0, () => g.say("Cerraron el parque. Pero las huellas de Tommy siguen hasta la reja.", 5, null));
+        S.after(2.0, () => g.say("Cerraron el parque. Pero las huellas de Tommy siguen hasta la reja.", 5, "d1_inicio"));
         S.after(8, () => g.hint("Hay luz en la caseta. E: hablar con el guardabosques", 7));
       },
       onProp(g, S, pr) {
@@ -106,13 +106,40 @@ const Story = {
       },
     },
 
+    // ---------------- ACTO 3, DIA: el patio de la estacion (3.1) ----------------
+    d3: {
+      exitPrompt: "E: forzar la puerta de la estacion",
+      start(g, S) {
+        Sound.setMusic("home");
+        S.after(0.8, () => g.hint("ACTO 3  ·  3.1  EL PATIO", 4));
+        S.after(2.0, () => g.say("La estacion de guardabosques. Todo cerrado, y aun asi... la antena tiene una luz roja.", 6, "d3_inicio"));
+      },
+      update(g, S) {
+        const p = g.player;
+        // Cerca de la fachada, la radio de Ruiz capta una voz entre estatica: Miller, que ya murio
+        if (!S.flags.radio && p.x > 14 * TDLevel.TILE && g.state === "playing") {
+          S.flags.radio = true;
+          Sound.silence(1.0);
+          S.after(1.0, () => g.say("Radio: '...Base, responda... No entren a la estacion. Ellos ya saben que vienen.'", 7, "d3_radio"));
+        }
+      },
+      goal(g) {
+        const left = TDLevel.notes.filter((n) => !n.collected).length;
+        return left ? `Revisa el patio (faltan ${left})` : "Entra a la estacion";
+      },
+      exitBlock(g) {
+        const left = TDLevel.notes.filter((n) => !n.collected).length;
+        return left ? `Revisa el patio (faltan ${left})` : null;
+      },
+    },
+
     // ---------------- ACTO 2, DIA: el camino al campamento (2.1 La fogata) ----------------
     d2: {
       exitPrompt: "E: seguir el camino hacia el campamento",
       start(g, S) {
         Sound.setMusic("home");
         S.after(0.8, () => g.hint("ACTO 2  ·  2.1  EL CAMINO", 4));
-        S.after(2.0, () => g.say("El sendero se acabo en un camino de terraceria. Las huellas siguen.", 5, null));
+        S.after(2.0, () => g.say("El sendero se acabo en un camino de terraceria. Las huellas siguen.", 5, "d2_inicio"));
       },
       update(g, S) {
         const p = g.player;
@@ -123,7 +150,7 @@ const Story = {
           S.after(1.0, () => {
             const b = Sound.clips.whisper2;
             if (b && Sound.started) { const c = Sound.ctx, src = c.createBufferSource(), gn = c.createGain(); src.buffer = b; gn.gain.value = 0.35; src.connect(gn); Sound._pan(0.6, gn); src.start(); }
-            g.say("La radio de Ruiz se prendio sola. Una cancion de ninos, muy lejos...", 5.5, null);
+            g.say("La radio de Ruiz se prendio sola. Una cancion de ninos, muy lejos...", 5.5, "d2_radio");
           });
         }
       },
@@ -287,7 +314,7 @@ const Story = {
           S.after(8, () => {
             g.hint("2.3  ·  LAS CABANAS", 4);
             const cab = TDLevel.props.filter((q) => q.kind === "cabana" && !q.checked).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
-            if (cab) { TDWorld.ghost(cab.x, cab.y + 40, true); g.say("Una voz de nino: 'Por aqui... no hagas ruido. Ella oye.'", 4.5, null); }
+            if (cab) { TDWorld.ghost(cab.x, cab.y + 40, true); g.say("Una voz de nino: 'Por aqui... no hagas ruido. Ella oye.'", 4.5, "k_guia"); }
           });
         }
         // Al juntar 3 pistas, alguien te llama con la voz de Tommy
@@ -326,7 +353,8 @@ const Story = {
             "Una litera dice DANIEL, 1971. La letra es igual a la de la gorra.",
             "Doce nombres de 1985. Uno esta tachado con fuerza.",
           ][n - 1];
-          if (era) S.after(3.4, () => g.say(era, 5, null));
+          const eraKey = "a2_era" + n;
+          if (era) S.after(3.4, () => g.say(era, 5, eraKey));
           return;
         }
         // La ultima cabana: la cuenta no cuadra... la puerta se cierra y algo esta en la esquina

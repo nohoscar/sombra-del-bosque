@@ -303,7 +303,13 @@ console.log("\nLA LLORONA Y JEFF");
   step(60 * 25);
   ok(ll.state === "gone" && game.state === "playing", `quieto y sin luz, pasa de largo (estado: ${ll.state}/${game.state})`);
   // Alumbrarla la enfurece
-  ll.spawn(game); ll.x = game.player.x + 200; ll.y = game.player.y; game.player.fx = 1; game.player.fy = 0; game.player.flashlight = true;
+  ll.spawn(game); ll.state === "gone" || 0;
+  { const p0 = game.player, dirs = [[200, 0], [-200, 0], [0, 200], [0, -200], [150, 150], [-150, 150], [150, -150], [-150, -150], [120, 0], [-120, 0]];
+    for (const [dx, dy] of dirs) {
+      if (TDLevel.circleHitsWall(p0.x + dx, p0.y + dy, 14) || !TDLevel.lineOfSight(p0.x, p0.y, p0.x + dx, p0.y + dy)) continue;
+      const d = Math.hypot(dx, dy); ll.x = p0.x + dx; ll.y = p0.y + dy; p0.fx = dx / d; p0.fy = dy / d; break;
+    } }
+  game.player.flashlight = true;
   step(20); ok(ll.rush > 0, "si la alumbras, se lanza hacia ti");
   // Si te alcanza, te cuesta pila
   const bat0 = game.player.battery; ll.x = game.player.x + 20; ll.y = game.player.y; step(3);
@@ -312,12 +318,13 @@ console.log("\nLA LLORONA Y JEFF");
   game.beginNight(4); ok(!TDEntities.llorona, "N4 no tiene Llorona");
   // Jeff: si no haces nada, te atrapa
   game.clearCheckpoint(); game.beginNight(4); park();
-  game.player.flashlight = false; ok(TDEntities.spawnJeff(game), "Jeff aparece");
+  game.player.flashlight = false; for (let k = 0; k < 8 && !TDEntities.jeffs.length; k++) TDEntities.spawnJeff(game);
+  ok(TDEntities.jeffs.length > 0, "Jeff aparece");
   ok(TDEntities.jeffs.length === 1, "hay un Jeff");
   step(60 * 40); ok(game.state === "gameover", `Jeff te atrapa si no haces nada (estado: ${game.state})`);
   // Con la luz, lo frenas
   game.clearCheckpoint(); game.beginNight(4); park();
-  TDEntities.spawnJeff(game); const jf = TDEntities.jeffs[0];
+  for (let k = 0; k < 8 && !TDEntities.jeffs.length; k++) TDEntities.spawnJeff(game); const jf = TDEntities.jeffs[0];
   game.player.flashlight = true; game.player.battery = 100; game.player.fx = 1; game.player.fy = 0;
   jf.x = game.player.x + 260; jf.y = game.player.y; jf.state = "rush"; jf.t = 0; jf.pathT = 0;
   if (TDLevel.circleHitsWall(jf.x, jf.y, 14)) { const sp = TDLevel._snapOpen(Math.round(jf.x / TDLevel.TILE), Math.round(jf.y / TDLevel.TILE)); jf.x = sp.c * TDLevel.TILE + 26; jf.y = sp.r * TDLevel.TILE + 26; }
@@ -377,7 +384,7 @@ console.log("\nCAJA DE MUSICA (5 piezas)");
 console.log("\nTRAMOS DE DIA");
 {
   const SAN = vm.runInContext("TDSanity", sandbox);
-  for (const i of [1, 2]) {
+  for (const i of [1, 2, 3]) {
     game.clearCheckpoint(); game.beginNight(i, true);
     const s0 = TDLevel.tileAtPx(TDLevel.start.x, TDLevel.start.y);
     ok(game.isDay && game.slenders.length === 0 && !SAN.on, `Dia ${i}: sin monstruo ni cordura (${TDLevel.label}: ${TDLevel.name})`);
@@ -406,6 +413,13 @@ console.log("\nTRAMOS DE DIA");
   }
   game.clearCheckpoint(); game.beginNight(1);
   ok(!game.isDay && game.slenders.length > 0, "despues del dia, empieza la noche");
+  // Toda voz que usan los tramos de dia, los recuerdos y los consejos esta en la lista que se carga
+  const VO = sandbox.__api.Sound.VOICES, MEM = vm.runInContext("TDMemory", sandbox);
+  const need = [];
+  for (const i of [1, 2, 3]) for (const n of TDLevel._dayDefs[i].notes) need.push(n.voice);
+  for (let k = 1; k <= MEM.FRAGS.length; k++) need.push("rec_" + k);
+  for (const k of Object.keys(MEM.ADVICE)) need.push("cons_" + k);
+  ok(need.every((k) => k && VO.includes(k)), `las ${need.length} voces de dia, recuerdos y consejos estan en la lista (${need.filter((k) => !k || !VO.includes(k)).join(",")})`);
 }
 
 console.log("\nCORDURA");

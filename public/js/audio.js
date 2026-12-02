@@ -124,11 +124,16 @@ const Sound = {
     "b_bat1", "b_bat2", "b_bat0", "b_batnew", "b_tired1", "b_tired2", "b_hide", "b_near", "b_fear", "b_chase", "b_safe", "b_idle",
     "b_wolf", "b_thunder", "b_fire", "b_rain", "b_llorona", "b_jeff", "b_jeffgone", "ll_1", "ll_2", "ll_3", "j_1", "j_2", "j_3",
     "a1_ruiz_1", "a1_alex_1", "a1_ruiz_2", "a1_alex_2", "a1_ruiz_3", "a1_alex_3", "a1_gorra",
+    "k_1", "k_2", "k_3", "a2_1", "a2_2", "k_guia", "a2_era1", "a2_era2", "a2_era3",
+    "d1_inicio", "d1_horario", "d1_cartel", "d2_inicio", "d2_cartel", "d2_camioneta", "d2_huellas", "d2_radio",
+    "d3_inicio", "d3_cartel", "d3_buzon", "d3_huellas", "d3_radio",
+    "rec_1", "rec_2", "rec_3", "rec_4", "rec_5", "rec_6", "rec_7", "rec_8",
+    "cons_esbelto", "cons_llorona", "cons_jeff", "cons_cordura",
   ],
   voices: {},
   _voiceSrc: null,
   // Voces que suenan por un aparato viejo (contestadora, dictafono, cinta)
-  _FILTERED: ["pr_contestadora", "n1_miller", "n2_cinta"],
+  _FILTERED: ["pr_contestadora", "n1_miller", "n2_cinta", "d3_radio"],
   // Ajuste de volumen por linea (algunas grabaciones salen mas fuertes)
   _GAIN: {},   // las voces ya vienen con el mismo volumen (loudnorm)
 

@@ -155,28 +155,57 @@ const TDLevel = {
     return g.map((row) => row.join(""));
   },
 
+  // Acto 3: el patio de la estacion de guardabosques, de tarde, con la antena apagada (la luz roja sigue prendida).
+  buildDia3() {
+    const C = 40, R = 18, g = Array.from({ length: R }, () => Array(C).fill("_"));
+    const set = (c, r, ch) => { if (c >= 0 && r >= 0 && c < C && r < R) g[r][c] = ch; };
+    const rect = (c0, r0, c1, r1, ch) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) set(c, r, ch); };
+    const frame = (c0, r0, c1, r1, ch) => { for (let c = c0; c <= c1; c++) { set(c, r0, ch); set(c, r1, ch); } for (let r = r0; r <= r1; r++) { set(c0, r, ch); set(c1, r, ch); } };
+    frame(0, 0, C - 1, R - 1, "T"); frame(1, 1, C - 2, R - 2, "T");
+    rect(2, 7, 37, 13, ".");                                   // patio de asfalto
+    rect(9, 2, 30, 6, "#");                                    // fachada de la estacion
+    for (const c of [11, 14, 17, 22, 25, 28]) set(c, 5, "W");
+    set(19, 6, "D"); set(20, 6, "D");                          // la puerta cerrada
+    for (const [c, r] of [[34, 3], [35, 3], [34, 4], [6, 3], [5, 3], [4, 15], [5, 15], [34, 15], [35, 15], [20, 15], [21, 15]]) set(c, r, "T");
+    for (const c of [31, 32, 33]) set(c, 10, "V");             // la camioneta de Miller, estacionada
+    set(3, 9, "S"); set(20, 7, "X");
+    return g.map((row) => row.join(""));
+  },
+
   _dayDefs: {
     1: {
-      label: "ACTO 1", name: "La Entrada del Parque", hud: { story: true }, startBattery: 0, exitSprite: true,
+      label: "ACTO 1", name: "La Entrada del Parque", hud: { story: true }, startBattery: 0, exitSprite: true, treeStyle: "dia",
       ambient: { tint: "rgba(255,185,110,0.07)", dark: 0.05 },
       theme: { yard: ["#4f7a3a", "#58853f"], floor: ["#8c826c", "#867c66"], wallFace: "#6a5a44", wallTop: "#8a7456", glass: "#7aa0b8" },
       layoutFn() { return this.buildDia1(); },
       props: [{ kind: "ruiz", tile: [21, 8] }],
       notes: [
-        { id: "horario", at: [8, 8], kind: "aviso", title: "PARQUE WILLOW CREEK - HORARIO", text: "ABIERTO DE 8:00 A 18:00.\nPROHIBIDO EL PASO PASADO EL ANOCHECER.\n\n[Abajo, con marcador]: 'ahora cierran mas temprano'." },
-        { id: "cartel", at: [14, 11], kind: "policial", title: "SE BUSCAN (cartel viejo)", text: "Siete fotos de ninos, de distintos anos.\nTodos con la misma mirada: miran hacia arriba.\nAbajo, pegado hace poco: 'TOMMY, 9 anos. Visto en el sendero'." },
+        { id: "horario", at: [8, 8], kind: "aviso", voice: "d1_horario", title: "PARQUE WILLOW CREEK - HORARIO", text: "ABIERTO DE 8:00 A 18:00.\nPROHIBIDO EL PASO PASADO EL ANOCHECER.\n\n[Abajo, con marcador]: 'ahora cierran mas temprano'." },
+        { id: "cartel", at: [14, 11], kind: "policial", voice: "d1_cartel", title: "SE BUSCAN (cartel viejo)", text: "Siete fotos de ninos, de distintos anos.\nTodos con la misma mirada: miran hacia arriba.\nAbajo, pegado hace poco: 'TOMMY, 9 anos. Visto en el sendero'." },
       ],
     },
     2: {
-      label: "ACTO 2", name: "El Camino al Campamento", hud: { story: true }, startBattery: 0, exitSprite: true,
+      label: "ACTO 2", name: "El Camino al Campamento", hud: { story: true }, startBattery: 0, exitSprite: true, treeStyle: "dia",
       ambient: { tint: "rgba(255,170,100,0.09)", dark: 0.08 },
       theme: { yard: ["#5a6a3a", "#617342"], floor: ["#8a7a5a", "#847452"], wallFace: "#5a4a38", wallTop: "#7a6446", glass: "#6a8a9a" },
       layoutFn() { return this.buildDia2(); },
       props: [],
       notes: [
-        { id: "cartel", at: [8, 7], kind: "aviso", title: "CARTEL DE MADERA", text: "CAMPAMENTO WILLOW - 2 KM\nCERRADO\n\n[tallado debajo]: 'no vengan por la noche'." },
-        { id: "camioneta", at: [15, 6], kind: "diario", title: "LA CAMIONETA (placa de 1987)", text: "Camioneta del campamento, con las llantas hundidas.\nEn el asiento: un termo con una R. escrita a mano\ny un dibujo de doce ninos tomados de la mano.\nLa puerta del conductor esta abierta, desde dentro." },
-        { id: "ramas", at: [27, 8], kind: "policial", title: "HUELLAS EN EL LODO", text: "Las huellas de Tommy se pierden en el camino.\nA su lado, otras, pequenas y descalzas.\nVarias. Muchas. Todas van hacia el campamento." },
+        { id: "cartel", at: [8, 7], kind: "aviso", voice: "d2_cartel", title: "CARTEL DE MADERA", text: "CAMPAMENTO WILLOW - 2 KM\nCERRADO\n\n[tallado debajo]: 'no vengan por la noche'." },
+        { id: "camioneta", at: [15, 6], kind: "diario", voice: "d2_camioneta", title: "LA CAMIONETA (placa de 1987)", text: "Camioneta del campamento, con las llantas hundidas.\nEn el asiento: un termo con una R. escrita a mano\ny un dibujo de doce ninos tomados de la mano.\nLa puerta del conductor esta abierta, desde dentro." },
+        { id: "ramas", at: [27, 8], kind: "policial", voice: "d2_huellas", title: "HUELLAS EN EL LODO", text: "Las huellas de Tommy se pierden en el camino.\nA su lado, otras, pequenas y descalzas.\nVarias. Muchas. Todas van hacia el campamento." },
+      ],
+    },
+    3: {
+      label: "ACTO 3", name: "El Patio de la Estacion", hud: { story: true }, startBattery: 0, treeStyle: "dia",
+      ambient: { tint: "rgba(255,160,100,0.1)", dark: 0.12 },
+      theme: { yard: ["#56653a", "#5d6c3f"], floor: ["#5d6066", "#585b61"], wallFace: "#4a4e56", wallTop: "#6a707a", glass: "#5a7a88" },
+      layoutFn() { return this.buildDia3(); },
+      props: [],
+      notes: [
+        { id: "cartel", at: [13, 8], kind: "aviso", voice: "d3_cartel", title: "ESTACION WILLOW CREEK", text: "SOLO PERSONAL AUTORIZADO.\n\n[a mano, abajo]: 'la radio no se apaga nunca.\nAunque la desconectes'." },
+        { id: "buzon", at: [27, 9], kind: "policial", voice: "d3_buzon", title: "BUZON (lleno de cartas)", text: "Cartas sin abrir, todas para el guardabosques Miller.\nLa ultima es de 1985: la letra de un nino.\n'Papa, ya llevas catorce dias. Vuelve.'" },
+        { id: "huellas", at: [19, 9], kind: "diario", voice: "d3_huellas", title: "HUELLAS EN EL ASFALTO", text: "Las huellas de Tommy llegan hasta la puerta.\nY se detienen.\nComo si alguien lo hubiera cargado." },
       ],
     },
   },

@@ -201,7 +201,7 @@ const TDMemory = {
     if (f) Story.after(2.5, () => {
       if (g.state !== "playing") return;
       g.state = "note";
-      g._emit("note", { kind: "diario", title: `RECUERDO ${n}/${this.FRAGS.length}  ·  ${f[0]}`, text: f[1] });
+      g._emit("note", { kind: "diario", title: `RECUERDO ${n}/${this.FRAGS.length}  ·  ${f[0]}`, voice: "rec_" + n, text: f[1] });
     });
     if (this.TALK[n]) Story.after(this.FRAGS[n - 1] ? 14 : 4, () => {
       if (g.state !== "playing") return;
@@ -213,7 +213,7 @@ const TDMemory = {
   onMarker(g, q) {
     g.player.battery = Math.min(100, g.player.battery + 30);
     g.state = "note";
-    g._emit("note", { kind: "diario", title: "MI LINTERNA", text: this.ADVICE[q.cause] || this.ADVICE.esbelto });
+    g._emit("note", { kind: "diario", title: "MI LINTERNA", voice: "cons_" + (this.ADVICE[q.cause] ? q.cause : "esbelto"), text: this.ADVICE[q.cause] || this.ADVICE.esbelto });
   },
 };
 // Cordura: baja en la oscuridad y cerca de lo que te persigue. Con poca, oyes y ves cosas que no estan.
@@ -894,7 +894,7 @@ Object.assign(TDWorld, {
 
   customTree(ctx, c, r) {
     const st = TDLevel.def && TDLevel.def.treeStyle; if (!st) return false;
-    if (st === "parque" || st === "campamento") return this._styleTree(ctx, c, r, st);
+    if (st === "parque" || st === "campamento" || st === "dia") return this._styleTree(ctx, c, r, st);
     const T = TDLevel.TILE, x = c * T + T / 2, base = r * T + T * 0.95, h = ((c * 73856093) ^ (r * 19349663)) >>> 0;
     ctx.fillStyle = "rgba(0,0,0,0.38)"; ctx.beginPath(); ctx.ellipse(x, base, T * 0.4, T * 0.14, 0, 0, 6.2832); ctx.fill();
     const dead = st === "muerto";
@@ -923,10 +923,10 @@ Object.assign(TDWorld, {
   _styleTree(ctx, c, r, st) {
     const T = TDLevel.TILE, x = c * T + T / 2, base = r * T + T * 0.95, h = ((c * 73856093) ^ (r * 19349663)) >>> 0;
     ctx.fillStyle = "rgba(0,0,0,0.38)"; ctx.beginPath(); ctx.ellipse(x, base, T * 0.42, T * 0.15, 0, 0, 6.2832); ctx.fill();
-    if (st === "parque") {
+    if (st === "parque" || st === "dia") {
       ctx.fillStyle = "#4a3a2c"; ctx.fillRect(x - 5, base - T * 0.7, 10, T * 0.7);
       ctx.fillStyle = "#37291f"; ctx.fillRect(x + 1, base - T * 0.65, 3, T * 0.65);
-      const hue = h % 3, cols = [["#1f3320", "#2a4a2c", "#3a5c36"], ["#2d3a1c", "#3d4d24", "#506030"], ["#3a2c1a", "#4d3a20", "#664a28"]][hue];
+      const hue = h % 3, cols = st === "dia" ? [["#3f7a3a", "#4f9446", "#66ad56"], ["#46803a", "#58984a", "#70b05c"], ["#3a6e34", "#4a8641", "#5f9f50"]][hue] : [["#1f3320", "#2a4a2c", "#3a5c36"], ["#2d3a1c", "#3d4d24", "#506030"], ["#3a2c1a", "#4d3a20", "#664a28"]][hue];
       ctx.fillStyle = cols[0]; ctx.beginPath(); ctx.arc(x, base - T * 1.0, T * 0.62, 0, 6.2832); ctx.fill();
       ctx.fillStyle = cols[1]; ctx.beginPath(); ctx.arc(x - T * 0.2, base - T * 1.15, T * 0.46, 0, 6.2832); ctx.fill();
       ctx.fillStyle = cols[2]; ctx.beginPath(); ctx.arc(x - T * 0.28, base - T * 1.28, T * 0.24, 0, 6.2832); ctx.fill();
