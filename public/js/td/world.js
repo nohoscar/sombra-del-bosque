@@ -894,6 +894,7 @@ Object.assign(TDWorld, {
 
   customTree(ctx, c, r) {
     const st = TDLevel.def && TDLevel.def.treeStyle; if (!st) return false;
+    if (st === "parque" || st === "campamento") return this._styleTree(ctx, c, r, st);
     const T = TDLevel.TILE, x = c * T + T / 2, base = r * T + T * 0.95, h = ((c * 73856093) ^ (r * 19349663)) >>> 0;
     ctx.fillStyle = "rgba(0,0,0,0.38)"; ctx.beginPath(); ctx.ellipse(x, base, T * 0.4, T * 0.14, 0, 0, 6.2832); ctx.fill();
     const dead = st === "muerto";
@@ -918,21 +919,127 @@ Object.assign(TDWorld, {
     return true;
   },
 
+  // Noche 1 (parque con rio): arboles de hoja ancha. Noche 2 (campamento): pinos altos y flacos.
+  _styleTree(ctx, c, r, st) {
+    const T = TDLevel.TILE, x = c * T + T / 2, base = r * T + T * 0.95, h = ((c * 73856093) ^ (r * 19349663)) >>> 0;
+    ctx.fillStyle = "rgba(0,0,0,0.38)"; ctx.beginPath(); ctx.ellipse(x, base, T * 0.42, T * 0.15, 0, 0, 6.2832); ctx.fill();
+    if (st === "parque") {
+      ctx.fillStyle = "#4a3a2c"; ctx.fillRect(x - 5, base - T * 0.7, 10, T * 0.7);
+      ctx.fillStyle = "#37291f"; ctx.fillRect(x + 1, base - T * 0.65, 3, T * 0.65);
+      const hue = h % 3, cols = [["#1f3320", "#2a4a2c", "#3a5c36"], ["#2d3a1c", "#3d4d24", "#506030"], ["#3a2c1a", "#4d3a20", "#664a28"]][hue];
+      ctx.fillStyle = cols[0]; ctx.beginPath(); ctx.arc(x, base - T * 1.0, T * 0.62, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = cols[1]; ctx.beginPath(); ctx.arc(x - T * 0.2, base - T * 1.15, T * 0.46, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = cols[2]; ctx.beginPath(); ctx.arc(x - T * 0.28, base - T * 1.28, T * 0.24, 0, 6.2832); ctx.fill();
+    } else {
+      ctx.fillStyle = "#2c2118"; ctx.fillRect(x - 3, base - T * 0.4, 6, T * 0.4);
+      const cols = ["#0d1f1b", "#13291f", "#1a3626"];
+      for (let k = 0; k < 4; k++) {
+        const w = T * (0.62 - k * 0.12), y0 = base - T * (0.3 + k * 0.38);
+        ctx.fillStyle = cols[k % 3];
+        ctx.beginPath(); ctx.moveTo(x - w, y0); ctx.lineTo(x, y0 - T * 0.62); ctx.lineTo(x + w, y0); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(160,190,230,0.10)";   // nieve de luna en la punta
+      ctx.beginPath(); ctx.moveTo(x - 4, base - T * 1.95); ctx.lineTo(x, base - T * 2.15); ctx.lineTo(x + 4, base - T * 1.95); ctx.closePath(); ctx.fill();
+    }
+    this.afterTree(ctx, c, r);
+    return true;
+  },
+
+  // En lugar de piedras: farolas, bancas y mesas (parque) o tiendas, lenos y hachas (campamento). Siguen siendo paredes.
+  customRock(ctx, c, r) {
+    const st = TDLevel.def && TDLevel.def.treeStyle; if (st !== "parque" && st !== "campamento") return false;
+    const T = TDLevel.TILE, x = c * T + T / 2, base = r * T + T * 0.88, h = ((c * 73856093) ^ (r * 19349663)) >>> 0, v = h % 4;
+    ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.ellipse(x, base, T * 0.45, T * 0.14, 0, 0, 6.2832); ctx.fill();
+    if (st === "parque") {
+      if (v === 0 || v === 3) {                                   // farola (algunas rotas)
+        ctx.fillStyle = "#2a2d33"; ctx.fillRect(x - 2, base - T * 1.35, 4, T * 1.35); ctx.fillRect(x - 7, base - T * 0.1, 14, 5);
+        ctx.fillStyle = "#383b42"; ctx.fillRect(x - 8, base - T * 1.5, 16, 10);
+        if (v === 0) {
+          const k = 0.7 + 0.3 * Math.sin(this.t * 3 + h) * (h % 2 ? Math.random() * 0.6 + 0.4 : 1);
+          ctx.save(); ctx.globalCompositeOperation = "lighter";
+          const gr = ctx.createRadialGradient(x, base - T * 1.4, 2, x, base - T * 1.4, 90);
+          gr.addColorStop(0, `rgba(255,214,140,${0.32 * k})`); gr.addColorStop(1, "rgba(255,214,140,0)");
+          ctx.fillStyle = gr; ctx.fillRect(x - 90, base - T * 1.4 - 90, 180, 180); ctx.restore();
+          ctx.fillStyle = "#ffe0a0"; ctx.fillRect(x - 5, base - T * 1.46, 10, 5);
+        }
+      } else if (v === 1) {                                       // banca
+        ctx.fillStyle = "#3a2a1e"; ctx.fillRect(x - T * 0.42, base - T * 0.58, T * 0.84, T * 0.1);
+        ctx.fillStyle = "#4a3524"; ctx.fillRect(x - T * 0.42, base - T * 0.34, T * 0.84, T * 0.1);
+        ctx.fillStyle = "#26262a"; ctx.fillRect(x - T * 0.38, base - T * 0.24, 4, T * 0.24); ctx.fillRect(x + T * 0.38 - 4, base - T * 0.24, 4, T * 0.24);
+      } else {                                                    // mesa de picnic
+        ctx.fillStyle = "#503a26"; ctx.fillRect(x - T * 0.46, base - T * 0.42, T * 0.92, T * 0.14);
+        ctx.fillStyle = "#3a2a1c"; ctx.fillRect(x - T * 0.46, base - T * 0.28, T * 0.92, T * 0.05);
+        ctx.fillStyle = "#2c2118"; ctx.fillRect(x - T * 0.36, base - T * 0.24, 5, T * 0.24); ctx.fillRect(x + T * 0.36 - 5, base - T * 0.24, 5, T * 0.24);
+      }
+    } else {
+      if (v === 0 || v === 3) {                                   // tienda de campana
+        ctx.fillStyle = "#364b5e"; ctx.beginPath(); ctx.moveTo(x - T * 0.52, base); ctx.lineTo(x, base - T * 0.95); ctx.lineTo(x + T * 0.52, base); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#2a3c4c"; ctx.beginPath(); ctx.moveTo(x, base - T * 0.95); ctx.lineTo(x + T * 0.52, base); ctx.lineTo(x + T * 0.1, base); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#07090d"; ctx.beginPath(); ctx.moveTo(x - T * 0.12, base); ctx.lineTo(x, base - T * 0.5); ctx.lineTo(x + T * 0.1, base); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = "rgba(200,210,220,0.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x - T * 0.5, base); ctx.lineTo(x - T * 0.7, base + 4); ctx.moveTo(x + T * 0.5, base); ctx.lineTo(x + T * 0.7, base + 4); ctx.stroke();
+      } else if (v === 1) {                                       // pila de lenos
+        for (let k = 0; k < 3; k++) { ctx.fillStyle = k % 2 ? "#4a3624" : "#573f2a"; ctx.fillRect(x - T * 0.42 + (k % 2) * 4, base - T * (0.14 + k * 0.14), T * 0.78, T * 0.12); }
+        ctx.fillStyle = "#2c2118"; for (let k = 0; k < 3; k++) { ctx.beginPath(); ctx.arc(x + T * 0.36, base - T * (0.08 + k * 0.14), 4, 0, 6.2832); ctx.fill(); }
+      } else {                                                    // tronco con hacha clavada
+        ctx.fillStyle = "#5a4330"; ctx.fillRect(x - T * 0.24, base - T * 0.42, T * 0.48, T * 0.42);
+        ctx.fillStyle = "#7a5c40"; ctx.beginPath(); ctx.ellipse(x, base - T * 0.42, T * 0.24, T * 0.09, 0, 0, 6.2832); ctx.fill();
+        ctx.strokeStyle = "#3a2a1c"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x + 4, base - T * 0.5); ctx.lineTo(x + T * 0.26, base - T * 0.95); ctx.stroke();
+        ctx.fillStyle = "#8a9099"; ctx.fillRect(x - 2, base - T * 0.55, 10, 7);
+      }
+    }
+    return true;
+  },
+
   // Dibujo sobre el suelo: anillos de tiza del claro y grietas (de lava en el corazon)
   groundDeco(ctx, g) {
-    const d = TDLevel.def; if (!d || !(d.rings || d.terrain)) return;
+    const d = TDLevel.def; if (!d || !(d.rings || d.terrain) || TDLevel.room) return;
     if (this._crN !== TDLevel.current) {
-      this._crN = TDLevel.current; this.cracks = [];
-      const T = TDLevel.TILE;
-      for (let k = 0; k < 170; k++) {
+      this._crN = TDLevel.current; this.cracks = []; this.pathTiles = null;
+      const T = TDLevel.TILE, tuft = d.terrain && d.terrain.tuft;
+      for (let k = 0; k < (tuft ? 520 : 170); k++) {
         const c = 2 + Math.floor(Math.random() * (TDLevel.cols - 4)), r = 2 + Math.floor(Math.random() * (TDLevel.rows - 4));
         if (TDLevel.grid[r][c] !== 0) continue;
         let x = c * T + Math.random() * T, y = r * T + Math.random() * T; const pts = [[x, y]];
+        if (tuft) { pts.push([x + (Math.random() - 0.5) * 5, y - 5 - Math.random() * 6]); this.cracks.push(pts); continue; }
         for (let s = 0; s < 5; s++) { x += (Math.random() - 0.5) * 46; y += (Math.random() - 0.3) * 40; pts.push([x, y]); }
         this.cracks.push(pts);
       }
+      // Camino: de tierra o grava, del inicio hacia la parada principal y a la salida
+      if (d.pathStyle) {
+        const s0 = TDLevel.tileAtPx(TDLevel.start.x, TDLevel.start.y), e0 = TDLevel.exit.tile;
+        const mid = TDLevel.props.find((q) => q.kind === (d.pathStyle === "grava" ? "baliza" : "fogata"));
+        const stops = [s0, ...(mid ? [mid.tile] : []), e0], tiles = [];
+        for (let k = 0; k + 1 < stops.length; k++) {
+          const seg = TDLevel.findPath(stops[k].c, stops[k].r, stops[k + 1].c, stops[k + 1].r);
+          if (seg) for (const p of seg) tiles.push(TDLevel.tileAtPx(p.x, p.y));
+        }
+        this.pathTiles = tiles;
+      }
     }
     const V = { x0: g.camX - 60, x1: g.camX + g.W + 60, y0: g.camY - 60, y1: g.camY + g.H + 60 };
+    if (this.pathTiles) {
+      const T = TDLevel.TILE, grava = d.pathStyle === "grava";
+      ctx.save();
+      for (const t of this.pathTiles) {
+        const x = t.c * T, y = t.r * T; if (x < V.x0 || x > V.x1 || y < V.y0 || y > V.y1) continue;
+        if (TDLevel.bridge && TDLevel.bridge.has(t.r + "," + t.c)) continue;
+        const hh = ((t.c * 73856093) ^ (t.r * 19349663)) >>> 0;
+        ctx.fillStyle = grava ? "rgba(120,112,98,0.30)" : "rgba(96,74,46,0.40)";
+        ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 1, y - 1, T + 2, T + 2, 14) : ctx.rect(x, y, T, T); ctx.fill();
+        ctx.fillStyle = grava ? "rgba(200,194,180,0.22)" : "rgba(40,28,16,0.35)";
+        for (let k = 0; k < 4; k++) ctx.fillRect(x + ((hh >> (k * 4)) % (T - 6)) + 2, y + ((hh >> (k * 3 + 2)) % (T - 6)) + 2, 3, 2);
+      }
+      ctx.restore();
+    }
+    if (d.pathStyle === "tierra") {   // circulo de piedras alrededor de la fogata
+      const fg = TDLevel.props.find((q) => q.kind === "fogata");
+      if (fg) {
+        ctx.save(); ctx.fillStyle = "rgba(0,0,0,0.25)"; ctx.beginPath(); ctx.arc(fg.x, fg.y + 6, 62, 0, 6.2832); ctx.fill();
+        ctx.fillStyle = "#4a4a50";
+        for (let k = 0; k < 14; k++) { const a = k / 14 * 6.2832; ctx.beginPath(); ctx.ellipse(fg.x + Math.cos(a) * 52, fg.y + 8 + Math.sin(a) * 40, 7, 5, 0, 0, 6.2832); ctx.fill(); }
+        ctx.restore();
+      }
+    }
     if (d.rings) {
       const cen = TDLevel.props.find((q) => q.kind === "piedra_tommy") || { x: TDLevel.worldW / 2, y: TDLevel.worldH / 2 };
       ctx.save(); ctx.strokeStyle = "rgba(205,212,225,0.12)"; ctx.lineWidth = 3; ctx.setLineDash([16, 12]);

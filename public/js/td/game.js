@@ -373,7 +373,7 @@ class TDGame {
     const cabs = TDLevel.props.filter((q) => q.kind === "cabana");
     const last = cabs.filter((q) => q.checked).length === cabs.length - 1;
     this._outside = { lvl: TDLevel.snapshot(), slenders: this.slenders, prop: pr, last };
-    TDLevel.loadRoom(last ? TDLevel.ROOM_LAST : TDLevel.ROOM);
+    TDLevel.loadRoom(last ? TDLevel.ROOM_LAST : [TDLevel.ROOM, TDLevel.ROOM_1971, TDLevel.ROOM_1985][Math.min(2, cabs.filter((q) => q.checked).length)]);
     this.slenders = [];
     const p = this.player;
     p.x = TDLevel.start.x; p.y = TDLevel.start.y; p.fx = 0; p.fy = -1;
@@ -490,8 +490,9 @@ class TDGame {
             ctx.fillStyle = (r + c) % 2 ? "#16200f" : "#192412";
             ctx.fillRect(x, y, T, T);
           } else {
-            // Piso de madera (tablas)
-            ctx.fillStyle = (r % 2) ? "#3a2a1e" : "#36271c";
+            // Piso de madera (tablas); cada cabana trae su color
+            const fl = (TDLevel.room && TDLevel.room.floor) || ["#3a2a1e", "#36271c"];
+            ctx.fillStyle = (r % 2) ? fl[0] : fl[1];
             ctx.fillRect(x, y, T, T);
             ctx.fillStyle = "rgba(0,0,0,0.22)";
             ctx.fillRect(x, y + T - 2, T, 2);
@@ -745,6 +746,7 @@ class TDGame {
   }
 
   _drawRock(ctx, c, r) {
+    if (TDWorld.customRock(ctx, c, r)) return;
     const T = TDLevel.TILE, x = c * T + T / 2, base = r * T + T * 0.85;
     ctx.fillStyle = "rgba(0,0,0,0.35)";
     ctx.beginPath(); ctx.ellipse(x, base, T * 0.4, T * 0.14, 0, 0, Math.PI * 2); ctx.fill();
