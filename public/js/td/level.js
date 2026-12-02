@@ -463,13 +463,40 @@ const TDLevel = {
   restore(s) { for (const k of this._SNAP) this[k] = s[k]; this.room = null; this.beds = []; },
 
   ROOM: {
-    ambient: { tint: "rgba(30,30,50,0.08)", dark: 0.8 },
+    ambient: { tint: "rgba(60,40,20,0.1)", dark: 0.8 }, floor: ["#3a2a1e", "#36271c"], era: "1953",
     layout: [
       "###########",
       "#B..B..B..#",
       "#B..B..B..#",
       "#.........#",
+      "#.MM...OO.#",
+      "#....S....#",
       "#.........#",
+      "#####X#####",
+    ],
+  },
+  // Cada cabana tiene su epoca: cambian los muebles, el piso y la luz
+  ROOM_1971: {
+    ambient: { tint: "rgba(20,50,35,0.1)", dark: 0.8 }, floor: ["#2f3a2e", "#2b352a"], era: "1971",
+    layout: [
+      "###########",
+      "#..B..B..B#",
+      "#K.B..B..B#",
+      "#K........#",
+      "#.........#",
+      "#....S...F#",
+      "#.........#",
+      "#####X#####",
+    ],
+  },
+  ROOM_1985: {
+    ambient: { tint: "rgba(50,25,60,0.1)", dark: 0.82 }, floor: ["#3a2e3f", "#35293a"], era: "1985",
+    layout: [
+      "###########",
+      "#B.B.B....#",
+      "#B.B.B..FF#",
+      "#.........#",
+      "#..MM.....#",
       "#....S....#",
       "#.........#",
       "#####X#####",
@@ -477,7 +504,7 @@ const TDLevel = {
   },
   // La ultima: solo dos literas... y la marca de donde estaba la tercera
   ROOM_LAST: {
-    ambient: { tint: "rgba(40,20,30,0.1)", dark: 0.84 },
+    ambient: { tint: "rgba(40,20,30,0.1)", dark: 0.84 }, floor: ["#2a2a2e", "#26262a"], era: "1998",
     layout: [
       "###########",
       "#B..B..e..#",
@@ -553,6 +580,8 @@ const TDLevel = {
       dormant: true,
       outroVoice: "n1_tommy",
       cols: 44, rows: 28, density: 0.045, gens: 0, scene: "sendero",
+      treeStyle: "parque", pathStyle: "grava",
+      terrain: { a: "#222e1b", b: "#27351f", crack: "rgba(105,150,75,0.5)", tuft: true },
       river: { bridge: 0.6 },
       props: [{ kind: "baliza", at: [0.74, 0.7] }, { kind: "bombilla", at: [0.2, 0.86] }, { kind: "pieza_llave", at: [0.88, 0.14] },
               { kind: "ruiz", at: [0.17, 0.15] }, { kind: "gorra", at: [0.84, 0.79], hidden: true }],
@@ -567,6 +596,8 @@ const TDLevel = {
     },
     {
       label: "NOCHE 2", intro: "El sendero muere en un campamento de verano cerrado hace anos.\nAlguien dejo encendida la fogata.", name: "El Campamento", cols: 52, rows: 32, density: 0.05, gens: 0, scene: "campamento",
+      treeStyle: "campamento", pathStyle: "tierra",
+      terrain: { a: "#2e2418", b: "#33281b", crack: "rgba(150,112,62,0.42)", tuft: true },
       outro: "La fogata se apago sola.\nEn el humo, por un segundo, vi a doce ninos.\nUno traia la gorra de Tommy.",
       outroVoice: "n2_final",
       ambient: { tint: "rgba(50,50,80,0.07)", dark: 0.62 },
