@@ -120,6 +120,74 @@ const TDLevel = {
     }
   },
 
+  // ---- Tramos de dia (antes de la noche): mapas hechos a mano, sin monstruo ----
+  // Acto 1: la entrada del parque, con la caseta del guardabosques y la reja del sendero.
+  buildDia1() {
+    const C = 32, R = 18, g = Array.from({ length: R }, () => Array(C).fill("_"));
+    const set = (c, r, ch) => { if (c >= 0 && r >= 0 && c < C && r < R) g[r][c] = ch; };
+    const rect = (c0, r0, c1, r1, ch) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) set(c, r, ch); };
+    const frame = (c0, r0, c1, r1, ch) => { for (let c = c0; c <= c1; c++) { set(c, r0, ch); set(c, r1, ch); } for (let r = r0; r <= r1; r++) { set(c0, r, ch); set(c1, r, ch); } };
+    frame(0, 0, C - 1, R - 1, "T"); frame(1, 1, C - 2, R - 2, "T");
+    for (const [c, r] of [[5, 3], [6, 3], [5, 4], [10, 14], [11, 14], [11, 15], [26, 3], [27, 3], [27, 4], [27, 14], [28, 14], [3, 14], [14, 3], [15, 3], [24, 15]]) set(c, r, "T");
+    rect(2, 9, 29, 10, ".");                       // sendero de grava
+    rect(21, 6, 22, 8, ".");                       // hasta la caseta
+    rect(19, 2, 24, 5, "#"); set(20, 3, "W"); set(23, 3, "W");   // caseta del guardabosques
+    for (const [c, r] of [[9, 12], [10, 12], [16, 12]]) set(c, r, "K");            // bancas
+    set(15, 12, "M"); set(17, 12, "M");                                              // mesas de picnic
+    // reja del parque (los postes) y el inicio
+    for (const r of [8, 11]) { set(29, r, "T"); }
+    set(3, 9, "S"); set(29, 9, "X");
+    return g.map((row) => row.join(""));
+  },
+  // Acto 2: el camino de terraceria al campamento, con una camioneta abandonada.
+  buildDia2() {
+    const C = 36, R = 16, g = Array.from({ length: R }, () => Array(C).fill("_"));
+    const set = (c, r, ch) => { if (c >= 0 && r >= 0 && c < C && r < R) g[r][c] = ch; };
+    const rect = (c0, r0, c1, r1, ch) => { for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) set(c, r, ch); };
+    const frame = (c0, r0, c1, r1, ch) => { for (let c = c0; c <= c1; c++) { set(c, r0, ch); set(c, r1, ch); } for (let r = r0; r <= r1; r++) { set(c0, r, ch); set(c1, r, ch); } };
+    frame(0, 0, C - 1, R - 1, "T"); frame(1, 1, C - 2, R - 2, "T");
+    for (let c = 2; c < C - 2; c += 1) { if (c % 3 !== 0) { set(c, 2, "T"); set(c, 13, "T"); } if (c % 4 === 1) { set(c, 3, "T"); set(c, 12, "T"); } }
+    rect(2, 7, 33, 8, ".");                         // camino
+    set(2, 6, "."); set(33, 6, ".");
+    for (const c of [14, 15, 16]) { set(c, 5, "V"); set(c, 4, "_"); }              // camioneta abandonada, junto al camino
+    for (const [c, r] of [[24, 5], [25, 5], [9, 10], [10, 10], [29, 10]]) set(c, r, "T");
+    set(3, 7, "S"); set(33, 8, "X");
+    return g.map((row) => row.join(""));
+  },
+
+  _dayDefs: {
+    1: {
+      label: "ACTO 1", name: "La Entrada del Parque", hud: { story: true }, startBattery: 0, exitSprite: true,
+      ambient: { tint: "rgba(255,185,110,0.07)", dark: 0.05 },
+      theme: { yard: ["#4f7a3a", "#58853f"], floor: ["#8c826c", "#867c66"], wallFace: "#6a5a44", wallTop: "#8a7456", glass: "#7aa0b8" },
+      layoutFn() { return this.buildDia1(); },
+      props: [{ kind: "ruiz", tile: [21, 8] }],
+      notes: [
+        { id: "horario", at: [8, 8], kind: "aviso", title: "PARQUE WILLOW CREEK - HORARIO", text: "ABIERTO DE 8:00 A 18:00.\nPROHIBIDO EL PASO PASADO EL ANOCHECER.\n\n[Abajo, con marcador]: 'ahora cierran mas temprano'." },
+        { id: "cartel", at: [14, 11], kind: "policial", title: "SE BUSCAN (cartel viejo)", text: "Siete fotos de ninos, de distintos anos.\nTodos con la misma mirada: miran hacia arriba.\nAbajo, pegado hace poco: 'TOMMY, 9 anos. Visto en el sendero'." },
+      ],
+    },
+    2: {
+      label: "ACTO 2", name: "El Camino al Campamento", hud: { story: true }, startBattery: 0, exitSprite: true,
+      ambient: { tint: "rgba(255,170,100,0.09)", dark: 0.08 },
+      theme: { yard: ["#5a6a3a", "#617342"], floor: ["#8a7a5a", "#847452"], wallFace: "#5a4a38", wallTop: "#7a6446", glass: "#6a8a9a" },
+      layoutFn() { return this.buildDia2(); },
+      props: [],
+      notes: [
+        { id: "cartel", at: [8, 7], kind: "aviso", title: "CARTEL DE MADERA", text: "CAMPAMENTO WILLOW - 2 KM\nCERRADO\n\n[tallado debajo]: 'no vengan por la noche'." },
+        { id: "camioneta", at: [15, 6], kind: "diario", title: "LA CAMIONETA (placa de 1987)", text: "Camioneta del campamento, con las llantas hundidas.\nEn el asiento: un termo con una R. escrita a mano\ny un dibujo de doce ninos tomados de la mano.\nLa puerta del conductor esta abierta, desde dentro." },
+        { id: "ramas", at: [27, 8], kind: "policial", title: "HUELLAS EN EL LODO", text: "Las huellas de Tommy se pierden en el camino.\nA su lado, otras, pequenas y descalzas.\nVarias. Muchas. Todas van hacia el campamento." },
+      ],
+    },
+  },
+  loadDay(i) {
+    const d = this._dayDefs[i];
+    this.current = "d" + i; this.def = d;
+    this.name = d.name; this.intro = d.intro; this.label = d.label;
+    this.room = null; this.beds = []; this.ambient = d.ambient; this.tileMap = null;
+    this._loadLayout(d);
+  },
+
   getInfo(i) {
     const d = this._defs[i];
     return { num: i, label: d.label, name: d.name, intro: d.intro, outro: d.outro, button: d.button };
@@ -162,7 +230,7 @@ const TDLevel = {
     this.rows = L.length; this.cols = L[0].length;
     this.tileMap = L;
     this.grid = [];
-    const SOLID = "T,#WDBKOMF";
+    const SOLID = "T,#WDBKOMFV";
     for (let r = 0; r < this.rows; r++) {
       const row = [];
       for (let c = 0; c < this.cols; c++) {
@@ -584,7 +652,7 @@ const TDLevel = {
       terrain: { a: "#222e1b", b: "#27351f", crack: "rgba(105,150,75,0.5)", tuft: true },
       river: { bridge: 0.6 },
       props: [{ kind: "baliza", at: [0.74, 0.7] }, { kind: "bombilla", at: [0.2, 0.86] }, { kind: "pieza_llave", at: [0.88, 0.14] },
-              { kind: "ruiz", at: [0.17, 0.15] }, { kind: "gorra", at: [0.84, 0.79], hidden: true }],
+              { kind: "gorra", at: [0.84, 0.79], hidden: true }],
       slenders: [{ speed: 100, viewDist: 300, persistence: 0.55 }],
       notes: [
         { kind: "aviso", title: "AVISO DEL PARQUE (tachado)", text: "PROHIBIDO EL PASO PASADO EL ANOCHECER.\n\n[grabado con navaja]: 'no sirve. el no usa el sendero.'" },
