@@ -107,8 +107,22 @@ console.log("\nNOCHE 1: RIO Y BALIZA");
   ok(bz.lit, "mantener E prende la baliza");
   ok(game.slenders.some((s) => s.state === "chase"), "  y el viene por ti");
   game.slenders.forEach((s) => { s.state = "patrol"; s.detection = 0; });
+  const ru = TDLevel.props.find((q) => q.kind === "ruiz"), gor = TDLevel.props.find((q) => q.kind === "gorra");
+  ok(!!ru && !!gor, "Acto 1: hay guardabosques y gorra");
+  tp(ru.x, ru.y + 20); Input.press("interact"); step(40); Input.release("interact"); step(2);
+  ok(ru.done && Story.flags.ruiz && Story.timers.length >= 6, "Acto 1: hablar con Ruiz arranca la conversacion");
+  step(60 * 32);
+  ok(Story.timers.length === 0 || game.state === "playing", "Acto 1: la conversacion termina sin error");
+  ok(TDLevel.findPath(s0.c, s0.r, ru.tile.c, ru.tile.r) !== null && TDLevel.findPath(s0.c, s0.r, gor.tile.c, gor.tile.r) !== null, "Acto 1: Ruiz y la gorra se alcanzan");
   tp(TDLevel.exit.x, TDLevel.exit.y); step(2); press("interact");
-  ok(game.state === "nightcomplete", `con la baliza prendida, sales (estado: ${game.state})`);
+  ok(game.state === "playing", "con la baliza prendida pero sin ver la gorra, sigue cerrada");
+  ok(!gor.hidden, "la gorra aparece al prender la baliza");
+  tp(gor.x, gor.y + 20); Input.press("interact"); step(60 * 1.2); Input.release("interact"); step(2);
+  ok(gor.done && game.state === "note", `se toma la gorra y se lee (estado: ${game.state})`);
+  game.state = "playing";
+  game.slenders.forEach((s) => { s.state = "patrol"; s.detection = 0; });
+  tp(TDLevel.exit.x, TDLevel.exit.y); step(2); press("interact");
+  ok(game.state === "nightcomplete", `con la baliza prendida y la gorra, sales (estado: ${game.state})`);
 }
 
 console.log("\nGUARDADO A MEDIO CAMINO");
