@@ -25,8 +25,9 @@ class TDGame {
   on(e, fn) { this.callbacks[e] = fn; }
   _emit(e, d) { if (this.callbacks[e]) this.callbacks[e](d); }
 
-  beginNight(i) {
-    TDLevel.load(i);
+  beginNight(i, day) {
+    this.isDay = !!day;                    // tramo de dia: sin monstruo, antes de la noche
+    if (day) TDLevel.loadDay(i); else TDLevel.load(i);
     this.night = i;
     this.player.reset();
     const def = TDLevel.def || {};
@@ -44,19 +45,20 @@ class TDGame {
     Sound.startAmbience();
     Sound.setScene(def.scene || (TDLevel.tileMap ? "casa" : "bosque"));
     this.state = "playing";
-    Story.start(this, i);
-    TDWorld.start(this, i);
-    TDEntities.start(this, i);
+    Story.start(this, day ? "d" + i : i);
+    TDWorld.start(this, day ? -1 : i);
+    TDEntities.start(this, day ? -1 : i);
     this._cpKey = null;
+    if (day) return;
     this._applyCheckpoint(i);
     TDMemory.apply(this, i);
   }
   nextNight() { this.beginNight(this.night + 1); }
-  retry() { this.beginNight(this.night); }
+  retry() { this.beginNight(this.night, this.isDay); }
 
   // ---- Punto de guardado a medio capitulo ----
   _saveCheckpoint() {
-    if (TDLevel.room || this.state !== "playing") return;
+    if (TDLevel.room || this.state !== "playing" || this.isDay) return;
     const cp = {
       night: this.night,
       notes: TDLevel.notes.map((n) => !!n.collected),
@@ -442,6 +444,7 @@ class TDGame {
   }
   _winNight() {
     Sound.stopAmbience();
+    if (this.isDay) { this.state = "daycomplete"; this._emit("daycomplete", { night: this.night }); return; }
     this.clearCheckpoint();
     if (this.night + 1 < TDLevel.totalNights) { this.state = "nightcomplete"; this._emit("nightcomplete", { completed: this.night + 1 }); }
     else { this.state = "win"; this._emit("win"); }
@@ -719,6 +722,14 @@ class TDGame {
     } else if (ch === "M") { // mesa
       ctx.fillStyle = "#5a3e26"; ctx.fillRect(x + 4, y + 4, T - 8, T - 14);
       ctx.fillStyle = "#6c4b2e"; ctx.fillRect(x + 4, y + 4, T - 8, 6);
+    } else if (ch === "V") { // camioneta vieja: el techo y la cabina se dibujan segun los vecinos
+      const L = TDLevel.tileMap, left = L[r][c - 1] === "V", right = L[r][c + 1] === "V";
+      ctx.fillStyle = "#3a4650"; ctx.fillRect(x, y - 6, T, T - 6);
+      ctx.fillStyle = "#5a3a2c"; ctx.fillRect(x, y + T / 2 - 4, T, 8);      // oxido
+      ctx.fillStyle = "#2a343c"; ctx.fillRect(x, y - 10, T, 8);
+      if (!left || !right) { ctx.fillStyle = "#18202a"; ctx.fillRect(x + (right ? 0 : T - 10), y - 10, 10, T); }
+      if (!right) { ctx.fillStyle = "#1b2a3c"; ctx.fillRect(x + 6, y - 2, T - 18, 14); }
+      ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(x + T / 2, y + T - 6, 8, 0, Math.PI * 2); ctx.fill();
     } else if (ch === "F") { // refri
       ctx.fillStyle = "#b8bcc4"; ctx.fillRect(x + 6, y - lift, T - 12, T + lift - 4);
       ctx.fillStyle = "#8a8e96"; ctx.fillRect(x + 6, y - lift + 22, T - 12, 3);

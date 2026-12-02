@@ -84,6 +84,7 @@ ok(true, `20 s jugando sin errores (estado: ${game.state}, estatica max ${Math.r
 
 console.log("\nNOCHE 1: RIO Y BALIZA");
 {
+  vm.runInContext("TDMemory", sandbox).pending = false;   // una muerte anterior no debe abrir un recuerdo en medio de la prueba
   game.beginNight(1);
   ok(TDLevel.water.size > 20 && TDLevel.bridge.size >= 6, `hay rio (${TDLevel.water.size}) y puente (${TDLevel.bridge.size})`);
   const s0 = TDLevel.tileAtPx(TDLevel.start.x, TDLevel.start.y);
@@ -107,19 +108,11 @@ console.log("\nNOCHE 1: RIO Y BALIZA");
   ok(bz.lit, "mantener E prende la baliza");
   ok(game.slenders.some((s) => s.state === "chase"), "  y el viene por ti");
   game.slenders.forEach((s) => { s.state = "patrol"; s.detection = 0; });
-  const ru = TDLevel.props.find((q) => q.kind === "ruiz"), gor = TDLevel.props.find((q) => q.kind === "gorra");
-  ok(!!ru && !!gor, "Acto 1: hay guardabosques y gorra");
+  const gor = TDLevel.props.find((q) => q.kind === "gorra");
+  ok(!!gor && !TDLevel.props.some((q) => q.kind === "ruiz"), "Acto 1 (noche): hay gorra y Ruiz ya no esta");
   ok(["a1_ruiz_1", "a1_alex_1", "a1_ruiz_2", "a1_alex_2", "a1_ruiz_3", "a1_alex_3", "a1_gorra"].every((k) => sandbox.__api.Sound.VOICES.includes(k)), "Acto 1: las 7 voces estan en la lista que se carga");
-  for (const n of TDLevel.notes) n.collected = false; ru.hidden = false; step(2);
-  tp(ru.x, ru.y + 20); Input.press("interact"); step(40); Input.release("interact"); step(2);
-  ok(ru.done && Story.flags.ruiz && Story.timers.length >= 6, "Acto 1: hablar con Ruiz arranca la conversacion");
-  step(60 * 32);
-  ok(Story.timers.length === 0 || game.state === "playing", "Acto 1: la conversacion termina sin error");
-  ok(!ru.hidden, "Acto 1: Ruiz sigue ahi antes de la primera nota");
-  TDLevel.notes[0].collected = true; step(2);
-  ok(ru.hidden, "Acto 1: Ruiz desaparece al tomar la primera nota");
   for (const n of TDLevel.notes) n.collected = true;
-  ok(TDLevel.findPath(s0.c, s0.r, ru.tile.c, ru.tile.r) !== null && TDLevel.findPath(s0.c, s0.r, gor.tile.c, gor.tile.r) !== null, "Acto 1: Ruiz y la gorra se alcanzan");
+  ok(TDLevel.findPath(s0.c, s0.r, gor.tile.c, gor.tile.r) !== null, "Acto 1: la gorra se alcanza");
   tp(TDLevel.exit.x, TDLevel.exit.y); step(2); press("interact");
   ok(game.state === "playing", "con la baliza prendida pero sin ver la gorra, sigue cerrada");
   ok(!gor.hidden, "la gorra aparece al prender la baliza");
@@ -303,7 +296,7 @@ console.log("\nLA LLORONA Y JEFF");
 {
   const park = () => { game.dormant = true; };
   // La Llorona: quieto y sin luz, pasa de largo
-  game.clearCheckpoint(); game.beginNight(2); park();
+  game.clearCheckpoint(); vm.runInContext("TDMemory", sandbox).pending = false; game.beginNight(2); park();
   const ll = TDEntities.llorona; ok(!!ll, "N2 tiene a La Llorona");
   game.player.flashlight = false; ll.spawn(game);
   ok(ll.state === "drift" && Math.hypot(ll.x - game.player.x, ll.y - game.player.y) > 400, "aparece lejos y se acerca");
@@ -379,6 +372,40 @@ console.log("\nCAJA DE MUSICA (5 piezas)");
   ok(Story.exitPrompt() === "E: tocar la caja de musica", "en la puerta final se puede tocar la caja");
   game.beginNight(5); ok(TDLevel.props.find((q) => q.kind === "pieza_bailarina").done, "al volver, la pieza ya tomada no reaparece");
   TDPieces.clear(); ok(Story.exitPrompt() === "E: abrir la puerta... para Tommy", "sin la caja completa, queda el final triste");
+}
+
+console.log("\nTRAMOS DE DIA");
+{
+  const SAN = vm.runInContext("TDSanity", sandbox);
+  for (const i of [1, 2]) {
+    game.clearCheckpoint(); game.beginNight(i, true);
+    const s0 = TDLevel.tileAtPx(TDLevel.start.x, TDLevel.start.y);
+    ok(game.isDay && game.slenders.length === 0 && !SAN.on, `Dia ${i}: sin monstruo ni cordura (${TDLevel.label}: ${TDLevel.name})`);
+    ok(!TDLevel.circleHitsWall(TDLevel.start.x, TDLevel.start.y, 16), `Dia ${i}: el inicio esta libre`);
+    for (const n of TDLevel.notes) ok(TDLevel.findPath(s0.c, s0.r, n.tile.c, n.tile.r) !== null, `Dia ${i}: se llega a ${n.id}`);
+    const e = TDLevel.exit.tile; ok(TDLevel.findPath(s0.c, s0.r, e.c, e.r) !== null, `Dia ${i}: la salida se alcanza`);
+    tp(TDLevel.exit.x, TDLevel.exit.y); step(2); press("interact");
+    ok(game.state === "playing", `Dia ${i}: no sales sin ver todo`);
+    if (i === 1) {
+      const ru = TDLevel.props.find((q) => q.kind === "ruiz");
+      ok(!!ru, "Dia 1: Ruiz esta en la caseta");
+      for (const n of TDLevel.notes) n.collected = true;
+      tp(TDLevel.exit.x, TDLevel.exit.y); step(2); press("interact");
+      ok(game.state === "playing", "Dia 1: sin hablar con Ruiz sigue cerrada");
+      tp(ru.x, ru.y + 20); Input.press("interact"); step(40); Input.release("interact"); step(2);
+      ok(ru.done && Story.flags.ruiz && Story.timers.length >= 6, "Dia 1: hablar con Ruiz arranca la conversacion");
+      step(60 * 32);
+      ok(Story.flags.hablado, "Dia 1: la conversacion termina");
+    } else {
+      for (const n of TDLevel.notes) n.collected = true;
+      step(60 * 6);
+    }
+    tp(TDLevel.exit.x, TDLevel.exit.y); step(2); press("interact");
+    ok(game.state === "daycomplete", `Dia ${i}: al terminar, sale del tramo de dia (estado: ${game.state})`);
+    ok(!game.checkpoint || game.checkpoint.night !== i || !game.isDay, `Dia ${i}: no pisa el guardado de la noche`);
+  }
+  game.clearCheckpoint(); game.beginNight(1);
+  ok(!game.isDay && game.slenders.length > 0, "despues del dia, empieza la noche");
 }
 
 console.log("\nCORDURA");

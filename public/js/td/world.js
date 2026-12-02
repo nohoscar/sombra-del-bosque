@@ -332,8 +332,8 @@ const TDBark = {
   GAP: { batnew: 20, tired1: 50, tired2: 50, hide: 40, near: 70, fear: 90, chase: 60, safe: 60, idle: 55 },
   cd: 0, last: {}, said: {}, idle: 0, prevBat: 100, prevHidden: false, chasing: 0, wasChase: false, lowT: 0, tiredAlt: 0, t: 0, pending: [],
 
-  reset() {
-    this.cd = 7; this.last = {}; this.said = {}; this.idle = 0; this.prevBat = 100; this.prevHidden = false;
+  reset(g) {
+    this.cd = 7; this.last = {}; this.said = {}; this.idle = 0; this.prevBat = (g && g.player) ? g.player.battery : 100; this.prevHidden = false;
     this.chasing = 0; this.wasChase = false; this.tiredAlt = 0; this.t = 0; this.pending = [];
   },
   say(g, key, force) {
@@ -419,7 +419,7 @@ const TDWorld = {
     this.night = i; this.prof = this.PROFILES[i] || null; this.t = 0; this.ghosts = []; this.flash = 0; this.thunderIn = -1;
     this.drops = []; this.embers = []; this.motes = []; this.flies = []; this.blobs = [];
     this.timers = {}; this.pulseT = 0; this.burning = new Set(); this.burnList = []; this.inside = 0; this._rainIn = -1;
-    TDBark.reset();
+    TDBark.reset(g);
     TDSanity.reset(g, i);
     for (const pr of TDLevel.props) if (pr.kind.startsWith("pieza_") && TDPieces.has(pr.kind.slice(6))) pr.done = true;   // ya la tienes
     this._placePieces();
@@ -878,7 +878,7 @@ const TDWorld = {
 // ---- Escenarios: baldosas de la estacion, arboles muertos o carbonizados, anillos del claro, grietas de lava ----
 Object.assign(TDWorld, {
   themeTile(ctx, th, ch, x, y, c, r) {
-    const T = TDLevel.TILE, yard = ch === "_" || ch === "," || ch === "T" || ch === "S" || ch === "X";
+    const T = TDLevel.TILE, yard = ch === "_" || ch === "," || ch === "T" || ch === "S" || ch === "X" || ch === "V";
     const col = yard ? th.yard : th.floor;
     ctx.fillStyle = col[(r + c) % 2]; ctx.fillRect(x, y, T, T);
     const h = ((c * 73856093) ^ (r * 19349663)) >>> 0;

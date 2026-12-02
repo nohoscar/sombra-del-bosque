@@ -67,6 +67,76 @@ const Story = {
   },
 
   chapters: {
+    // ---------------- ACTO 1, DIA: la entrada del parque (1.2 El guardabosques) ----------------
+    d1: {
+      exitPrompt: "E: pasar la reja y entrar al sendero",
+      start(g, S) {
+        Sound.setMusic("home");
+        S.after(0.8, () => g.hint("ACTO 1  ·  1.2  EL GUARDABOSQUES", 4));
+        S.after(2.0, () => g.say("Cerraron el parque. Pero las huellas de Tommy siguen hasta la reja.", 5, null));
+        S.after(8, () => g.hint("Hay luz en la caseta. E: hablar con el guardabosques", 7));
+      },
+      onProp(g, S, pr) {
+        if (pr.kind !== "ruiz") return;
+        S.flags.ruiz = true;
+        // Conversacion con Ruiz: cada linea espera a que termine la anterior
+        const seq = [
+          ["a1_ruiz_1", "Ruiz: ¡Oye, oye! El parque cerró hace una hora. Aquí no puedes pasar.", 3.84],
+          ["a1_alex_1", "Alex: Mi hermano entró. Tiene nueve años. Vi sus huellas.", 3.2],
+          ["a1_ruiz_2", "Ruiz: ...Ahí no hay nada, muchacho. Vete a tu casa. Es lo que hacen todos.", 3.52],
+          ["a1_alex_2", "Alex: ¿Todos? ¿Cuáles todos?", 2.08],
+          ["a1_ruiz_3", "Ruiz: Toma, una radio vieja. Si ves algo alto entre los pinos, no lo mires. Y no uses el camino ancho. Yo ya perdí a uno en ese bosque. Vete. Yo no te vi.", 14.9],
+          ["a1_alex_3", "Alex: Sabe más de lo que dice.", 1.5],
+        ];
+        let t = 0;
+        for (const [v, txt, d] of seq) { const at = t; S.after(at, () => g.say(txt, d, v)); t += d + 0.5; }
+        S.after(t, () => { S.flags.hablado = true; g.hint("La reja del sendero esta al fondo. Ya puedes pasar.", 5); });
+      },
+      goal(g, S) {
+        const left = TDLevel.notes.filter((n) => !n.collected).length;
+        if (!S.flags.ruiz) return "Habla con el guardabosques";
+        if (!S.flags.hablado) return "Escucha a Ruiz";
+        if (left) return `Mira los carteles (faltan ${left})`;
+        return "Pasa la reja del sendero";
+      },
+      exitBlock(g, S) {
+        if (!S.flags.hablado) return "Alguien esta en la caseta. Habla con el.";
+        const left = TDLevel.notes.filter((n) => !n.collected).length;
+        return left ? `Mira los carteles de la entrada (faltan ${left})` : null;
+      },
+    },
+
+    // ---------------- ACTO 2, DIA: el camino al campamento (2.1 La fogata) ----------------
+    d2: {
+      exitPrompt: "E: seguir el camino hacia el campamento",
+      start(g, S) {
+        Sound.setMusic("home");
+        S.after(0.8, () => g.hint("ACTO 2  ·  2.1  EL CAMINO", 4));
+        S.after(2.0, () => g.say("El sendero se acabo en un camino de terraceria. Las huellas siguen.", 5, null));
+      },
+      update(g, S) {
+        const p = g.player;
+        // A mitad del camino, la radio de Ruiz se prende sola: una cancion de ninos, muy lejos
+        if (!S.flags.radio && p.x > 20 * TDLevel.TILE && g.state === "playing") {
+          S.flags.radio = true;
+          Sound.silence(1.0);
+          S.after(1.0, () => {
+            const b = Sound.clips.whisper2;
+            if (b && Sound.started) { const c = Sound.ctx, src = c.createBufferSource(), gn = c.createGain(); src.buffer = b; gn.gain.value = 0.35; src.connect(gn); Sound._pan(0.6, gn); src.start(); }
+            g.say("La radio de Ruiz se prendio sola. Una cancion de ninos, muy lejos...", 5.5, null);
+          });
+        }
+      },
+      goal(g) {
+        const left = TDLevel.notes.filter((n) => !n.collected).length;
+        return left ? `Revisa el camino (faltan ${left})` : "Sigue el camino hasta el campamento";
+      },
+      exitBlock(g) {
+        const left = TDLevel.notes.filter((n) => !n.collected).length;
+        return left ? `Revisa el camino (faltan ${left})` : null;
+      },
+    },
+
     // ---------------- PRÓLOGO: la casa ----------------
     0: {
       exitPrompt: "E: salir al bosque",
@@ -118,21 +188,15 @@ const Story = {
     1: {
       start(g, S) {
         Sound.setMusic("calm");
-        S.after(0.8, () => g.hint("ACTO 1  ·  1.2  EL GUARDABOSQUES", 4));
-        S.after(4.8, () => g.hint("Hay un guardabosques en la entrada. E: hablar con el", 7));
-        S.after(14, () => { if (!S.flags.ruiz) g.say("Las huellas siguen el sendero. Las de Tommy... y otras.", 4.5, "n1_inicio"); });
+        S.after(0.8, () => g.hint("ACTO 1  ·  1.3  LAS HUELLAS", 4));
+        S.after(1.6, () => g.say("Las huellas siguen el sendero. Las de Tommy... y otras.", 4.5, "n1_inicio"));
+        S.after(7, () => g.hint("Junta las 5 notas   ·   SHIFT: correr   ·   Arbustos: esconderte", 6));
       },
       update(g, S) {
         const p = g.player;
         // La gorra solo aparece cuando la baliza ya esta prendida
         const gr = TDLevel.props.find((q) => q.kind === "gorra"), bz0 = TDLevel.props.find((q) => q.kind === "baliza");
         if (gr) gr.hidden = !(bz0 && bz0.lit);
-        // Ruiz desaparece al tomar la primera nota: ya no esta cuando vuelves la vista
-        const ruiz = TDLevel.props.find((q) => q.kind === "ruiz");
-        if (ruiz && !ruiz.hidden && TDLevel.notes.some((n) => n.collected)) {
-          ruiz.hidden = true;
-          if (S.flags.ruiz) S.after(1.2, () => g.say("...Ya no esta. Ni sus huellas.", 3, null));
-        }
         if (p.hidden && !S.flags.arbusto) {
           S.flags.arbusto = true;
           g.say("Aqui no me ve. Creo.", 2.5, "n1_arbusto");
@@ -165,23 +229,6 @@ const Story = {
       },
       // La baliza: ilumina el camino a la salida... y le avisa que estas aqui
       onProp(g, S, pr) {
-        if (pr.kind === "ruiz") {
-          S.flags.ruiz = true;
-          // Conversacion con Ruiz: cada linea espera a que termine la anterior
-          const seq = [
-            ["a1_ruiz_1", "Ruiz: ¡Oye, oye! El parque cerró hace una hora. Aquí no puedes pasar.", 3.84],
-            ["a1_alex_1", "Alex: Mi hermano entró. Tiene nueve años. Vi sus huellas.", 3.2],
-            ["a1_ruiz_2", "Ruiz: ...Ahí no hay nada, muchacho. Vete a tu casa. Es lo que hacen todos.", 3.52],
-            ["a1_alex_2", "Alex: ¿Todos? ¿Cuáles todos?", 2.08],
-            ["a1_ruiz_3", "Ruiz: Toma, una radio vieja. Si ves algo alto entre los pinos, no lo mires. Y no uses el camino ancho. Yo ya perdí a uno en ese bosque. Vete. Yo no te vi.", 14.9],
-            ["a1_alex_3", "Alex: Sabe más de lo que dice.", 1.5],
-          ];
-          let t = 0;
-          for (const [v, txt, d] of seq) { const at = t; S.after(at, () => g.say(txt, d, v)); t += d + 0.5; }
-          S.after(t, () => { g.hint("1.3  ·  LAS HUELLAS", 4); g.say("Las huellas siguen el sendero. Las de Tommy... y otras.", 4.5, "n1_inicio"); });
-          S.after(t + 5, () => g.hint("Junta las 5 notas   ·   SHIFT: correr   ·   Arbustos: esconderte", 6));
-          return;
-        }
         if (pr.kind === "gorra") {
           S.flags.gorra = true;
           Sound.hit();
@@ -226,7 +273,7 @@ const Story = {
     // ---------------- NOCHE 2: el campamento ----------------
     2: {
       start(g, S) {
-        S.after(0.8, () => g.hint("ACTO 2  ·  2.1  LA FOGATA", 4));
+        S.after(0.8, () => g.hint("ACTO 2  ·  2.2  LA FOGATA", 4));
         S.after(1.0, () => g.say("El campamento Willow. Cerrado hace anos. Y la fogata... sigue encendida.", 5, "n2_inicio"));
       },
       update(g, S) {
@@ -238,7 +285,7 @@ const Story = {
           S.after(0.8, () => g.say("'Canten mas fuerte, ninos... Si lo ven... no lo miren a la cara.'", 6, "n2_cinta"));
           // Un nino te guia hacia las cabanas
           S.after(8, () => {
-            g.hint("2.2  ·  LAS CABANAS", 4);
+            g.hint("2.3  ·  LAS CABANAS", 4);
             const cab = TDLevel.props.filter((q) => q.kind === "cabana" && !q.checked).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y))[0];
             if (cab) { TDWorld.ghost(cab.x, cab.y + 40, true); g.say("Una voz de nino: 'Por aqui... no hagas ruido. Ella oye.'", 4.5, null); }
           });
@@ -266,7 +313,7 @@ const Story = {
       onNote(g, S, note) {
         if (note.id === "dibujo") Sound.theme(true);
         const got = TDLevel.notes.filter((n) => n.collected).length;
-        if (got >= 3) { S.flags.llamar = true; if (!S.flags.cap23) { S.flags.cap23 = true; g.hint("2.3  ·  EL LLANTO", 4); } }
+        if (got >= 3) { S.flags.llamar = true; if (!S.flags.cap23) { S.flags.cap23 = true; g.hint("2.4  ·  EL LLANTO", 4); } }
       },
       onProp(g, S, pr) {
         const cabs = TDLevel.props.length ? TDLevel.props : g._outside.lvl.props;

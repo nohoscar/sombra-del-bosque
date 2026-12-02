@@ -187,8 +187,17 @@ window.addEventListener("load", () => {
       label: info.num === 0 ? "PROLOGO" : `NOCHE ${info.num} DE ${TDLevel.totalNights - 1}`,
       title: info.name, text: info.intro || "", stamp: STAMPS[i] || "", hold: 6,
     });
-    Cinematic.play([...(Cinematic.INTERLUDES[i] || []), ...card], () => game.beginNight(i));
+    Cinematic.play([...(Cinematic.INTERLUDES[i] || []), ...card], () => {
+      // Antes de la noche: un tramo de dia sin monstruo, si este acto lo tiene
+      if (TDLevel._dayDefs && TDLevel._dayDefs[i]) { game.beginNight(i, true); return; }
+      game.beginNight(i);
+    });
   }
+  game.on("daycomplete", (d) => {
+    const info = TDLevel.getInfo(d.night);
+    const card = Cinematic.titleCard({ label: "ANOCHECE", title: info.name, text: "El sol se esconde detras de los pinos.\nDe aqui en adelante, nadie te va a buscar.", stamp: "", hold: 5 });
+    Cinematic.play(card, () => game.beginNight(d.night));
+  });
 
   // Eventos del juego
   game.on("note", (doc) => {
@@ -424,6 +433,7 @@ window.addEventListener("load", () => {
   const h = isBeta ? (location.hash || "") : (/^#prueba-[01]$/.test(location.hash) ? location.hash : "");   // atajos de prueba: solo el dueno
   const m = /^#prueba-(\d)$/.exec(h);
   if (m) { hide(startScreen); game.beginNight(Math.min(+m[1], TDLevel.totalNights - 1)); }
+  if (h === "#prueba-dia1" || h === "#prueba-dia2") { hide(startScreen); game.beginNight(+h.slice(-1), true); game.fadeIn = 0; }
   if (h === "#prueba-cabana") {
     hide(startScreen); game.beginNight(2);
     const cabs = TDLevel.props.filter((q) => q.kind === "cabana");
