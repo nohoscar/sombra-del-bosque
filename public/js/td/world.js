@@ -265,6 +265,7 @@ const TDWorld = {
     this.timers = {}; this.pulseT = 0; this.burning = new Set(); this.burnList = []; this.inside = 0; this._rainIn = -1;
     TDBark.reset();
     for (const pr of TDLevel.props) if (pr.kind.startsWith("pieza_") && TDPieces.has(pr.kind.slice(6))) pr.done = true;   // ya la tienes
+    this._placePieces();
     if (i === 3) TDBark.later("rain", 16);
     const p = this.prof;
     Sound.setRain(p && p.rain ? p.rain : 0, p && p.inside ? 1 : 0);
@@ -285,6 +286,42 @@ const TDWorld = {
     }
     (p.sounds || []).forEach(([k, a, b]) => { this.timers[k] = a + rnd() * (b - a) * 0.8; });
     if (p.thunder) this.timers.thunder = p.thunder[0] + rnd() * (p.thunder[1] - p.thunder[0]);
+  },
+
+  // La pieza de la caja cambia de lugar cada vez que empiezas o reintentas la noche.
+  // Solo cae en casillas abiertas a las que se puede llegar desde el inicio, lejos del inicio, de la salida y de otros objetos.
+  _placePieces() {
+    const L = TDLevel, T = L.TILE;
+    const pcs = L.props.filter((q) => q.kind.startsWith("pieza_") && !q.done);
+    if (!pcs.length || !L.grid || !L.start) return;
+    const sc = Math.floor(L.start.x / T), sr = Math.floor(L.start.y / T);
+    const seen = new Uint8Array(L.rows * L.cols), reach = [], st = [[sc, sr]];
+    seen[sr * L.cols + sc] = 1;
+    while (st.length) {
+      const [c, r] = st.pop(); reach.push([c, r]);
+      for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nc = c + dc, nr = r + dr;
+        if (L.isWallTile(nc, nr) || seen[nr * L.cols + nc]) continue;
+        seen[nr * L.cols + nc] = 1; st.push([nc, nr]);
+      }
+    }
+    const ex = L.exit ? L.exit.tile : null;
+    const others = [].concat(L.notes || [], L.batteries || [], L.props.filter((q) => !pcs.includes(q)));
+    const far = (c, r, list, d) => !list.some((o) => { const oc = Math.floor(o.x / T), or = Math.floor(o.y / T); return Math.hypot(oc - c, or - r) < d; });
+    const roomy = (c, r) => !L.isWallTile(c + 1, r) && !L.isWallTile(c - 1, r) && !L.isWallTile(c, r + 1) && !L.isWallTile(c, r - 1);
+    const picked = [];
+    for (const q of pcs) {
+      const ok = (c, r, dStart, dExit, dOther) =>
+        roomy(c, r) && Math.hypot(c - sc, r - sr) >= dStart && (!ex || Math.hypot(c - ex.c, r - ex.r) >= dExit) &&
+        far(c, r, others, dOther) && far(c, r, picked, dOther) && !(L.propTiles && L.propTiles.has(r + "," + c));
+      let cand = reach.filter(([c, r]) => ok(c, r, 14, 8, 3));
+      if (!cand.length) cand = reach.filter(([c, r]) => ok(c, r, 7, 4, 2));
+      if (!cand.length) continue;                                 // sin lugar bueno: se queda donde estaba
+      const [c, r] = cand[Math.floor(Math.random() * cand.length)];
+      const p = L.center(c, r);
+      q.x = p.x; q.y = p.y; q.tile = { c, r };
+      picked.push({ x: p.x, y: p.y });
+    }
   },
 
   stop() { this.prof = null; try { Sound.setRain(0); } catch (e) {} },

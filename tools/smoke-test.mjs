@@ -341,6 +341,20 @@ console.log("\nCAJA DE MUSICA (5 piezas)");
     ok(pc.done && TDPieces.count() === i, `Noche ${i}: se toma la pieza (${TDPieces.count()}/5)`);
   }
   TDEntities.spawnJeff = _sj2;
+  TDPieces.clear();
+  for (let i = 1; i <= 5; i++) {
+    const spots = new Set();
+    for (let k = 0; k < 8; k++) {
+      game.clearCheckpoint(); game.beginNight(i); game.dormant = true;
+      const pc = TDLevel.props.find((q) => q.kind.startsWith("pieza_"));
+      const s0 = TDLevel.tileAtPx(TDLevel.start.x, TDLevel.start.y);
+      if (TDLevel.findPath(s0.c, s0.r, pc.tile.c, pc.tile.r) === null) spots.add("INALCANZABLE");
+      spots.add(pc.tile.c + "," + pc.tile.r);
+    }
+    ok(spots.size > 1 && !spots.has("INALCANZABLE"), `Noche ${i}: la pieza cambia de lugar y siempre se alcanza (${spots.size} lugares en 8 intentos)`);
+  }
+  TDPieces.clear();
+  for (let i = 1; i <= 5; i++) TDPieces.add(TDPieces.ALL[i - 1]);
   ok(TDPieces.complete(), "con las 5 piezas, la caja esta completa");
   ok(Story.exitPrompt() === "E: tocar la caja de musica", "en la puerta final se puede tocar la caja");
   game.beginNight(5); ok(TDLevel.props.find((q) => q.kind === "pieza_bailarina").done, "al volver, la pieza ya tomada no reaparece");
