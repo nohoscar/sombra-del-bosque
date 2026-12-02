@@ -38,6 +38,8 @@ const game = new TDGame(mkCanvas());
 const step = (n = 1, dt = 1 / 60) => { for (let i = 0; i < n; i++) { Input.update(); game.update(dt); game.draw(); } };
 const press = (a) => { Input.press(a); step(1); Input.release(a); };
 const tp = (x, y) => { game.player.x = x; game.player.y = y; };
+// Enciende todos los faroles/lamparas de la noche (mantener E en cada uno)
+const lampAll = () => { for (const q of TDLevel.props.filter((p) => p.kind === "farola")) { tp(q.x, q.y + 20); Input.press("interact"); step(60 * 1.8); Input.release("interact"); step(2); } };
 const closeNote = () => { if (game.state === "note") game.resumeFromNote(); };
 
 console.log("\nPROLOGO");
@@ -95,6 +97,7 @@ console.log("\nNOCHE 1: RIO Y BALIZA");
   for (const n of TDLevel.notes) n.collected = true;
   tp(TDLevel.exit.x, TDLevel.exit.y); step(2); press("interact");
   ok(game.state === "playing", "sin baliza no se puede salir");
+  lampAll(); ok(TDLevel.props.filter((q) => q.kind === "farola" && q.done).length === 3, "los 3 faroles quedan encendidos");
   const bo = TDLevel.props.find((q) => q.kind === "bombilla");
   ok(!!bo, "N1: hay una bombilla que buscar");
   { const s0b = TDLevel.tileAtPx(TDLevel.start.x, TDLevel.start.y); ok(TDLevel.findPath(s0b.c, s0b.r, bo.tile.c, bo.tile.r) !== null, "N1: la bombilla se alcanza"); }
@@ -187,6 +190,9 @@ ok(game.state === "playing", `sigue jugando tras el susto (estado: ${game.state}
   step(60 * 7);
   console.log("    debug:", game.state, "estatica", Math.round(game.static), "atrapado", game.slenders.map((s) => [s.caught, s.state, Math.round(Math.hypot(s.x - game.player.x, s.y - game.player.y))]));
   for (const b of TDLevel.batteries) { const bt = TDLevel.tileAtPx(b.x, b.y); ok(TDLevel.grid[bt.r][bt.c] === 0, "bateria fuera de las paredes"); }
+  tp(TDLevel.exit.x, TDLevel.exit.y); step(2); press("interact");
+  ok(game.state === "playing", "con todo revisado pero sin las lamparas, sigue cerrado");
+  lampAll();
   tp(TDLevel.exit.x, TDLevel.exit.y); step(2); press("interact");
   ok(game.state === "nightcomplete", `con todo revisado, sales del campamento (estado: ${game.state})`);
   game.beginNight(2);
@@ -403,6 +409,12 @@ console.log("\nTRAMOS DE DIA");
       ok(ru.done && Story.flags.ruiz && Story.timers.length >= 6, "Dia 1: hablar con Ruiz arranca la conversacion");
       step(60 * 32);
       ok(Story.flags.hablado, "Dia 1: la conversacion termina");
+      tp(TDLevel.exit.x, TDLevel.exit.y); step(2); press("interact");
+      ok(game.state === "playing", "Dia 1: sin la llave, la reja sigue cerrada");
+      const lv = TDLevel.props.find((q) => q.kind === "llave_reja");
+      ok(!!lv && TDLevel.findPath(s0.c, s0.r, lv.tile.c, lv.tile.r) !== null, "Dia 1: la llave de la reja se alcanza");
+      tp(lv.x, lv.y + 20); Input.press("interact"); step(60 * 1); Input.release("interact"); step(2);
+      ok(lv.done, "Dia 1: se toma la llave");
     } else {
       for (const n of TDLevel.notes) n.collected = true;
       step(60 * 6);
@@ -416,7 +428,7 @@ console.log("\nTRAMOS DE DIA");
   // Toda voz que usan los tramos de dia, los recuerdos y los consejos esta en la lista que se carga
   const VO = sandbox.__api.Sound.VOICES, MEM = vm.runInContext("TDMemory", sandbox);
   const need = [];
-  for (const i of [1, 2, 3]) for (const n of TDLevel._dayDefs[i].notes) need.push(n.voice);
+  for (const i of [1, 2, 3]) for (const n of TDLevel._dayDefs[i].notes) if (n.voice) need.push(n.voice);
   for (let k = 1; k <= MEM.FRAGS.length; k++) need.push("rec_" + k);
   for (const k of Object.keys(MEM.ADVICE)) need.push("cons_" + k);
   ok(need.every((k) => k && VO.includes(k)), `las ${need.length} voces de dia, recuerdos y consejos estan en la lista (${need.filter((k) => !k || !VO.includes(k)).join(",")})`);

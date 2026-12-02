@@ -301,6 +301,7 @@ class TDGame {
     if (bz && Math.hypot(p.x - bz.x, p.y - bz.y) < 56) {
       const left = TDLevel.notes.filter((n) => !n.collected).length;
       if (left) this._notify("La baliza esta apagada. Primero las notas.");
+      else if (TDWorld.total("farola") && TDWorld.count("farola") < TDWorld.total("farola")) this._notify(`Sin corriente. Enciende los faroles del parque (${TDWorld.count("farola")}/${TDWorld.total("farola")})`);
       else if (!TDWorld.count("bombilla")) this._notify("A la baliza le falta la bombilla. Buscala entre los pinos.");
       else if (Input.isDown("interact")) {
         bz.charge = (bz.charge || 0) + dt;
