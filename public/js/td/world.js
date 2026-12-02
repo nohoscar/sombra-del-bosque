@@ -153,6 +153,95 @@ const TDPieces = {
     g.say(first ? "Una caja de musica... la de Tommy. Esto es solo una pieza. Debe haber mas." : `Otra pieza de la caja de Tommy: ${this.NAME[k]}. (${this.count()}/5)`, 5);
   },
 };
+// Cordura: baja en la oscuridad y cerca de lo que te persigue. Con poca, oyes y ves cosas que no estan.
+// Se recupera con cosas de Tommy (dulces, dibujos...) y junto a una luz segura. A cero, pierdes.
+const TDSanity = {
+  FACTOR: [0, 0.5, 0.8, 1, 1.1, 1.2],       // por noche (el prologo no la usa)
+  COUNT: [0, 2, 3, 3, 3, 3],                  // cuantas cosas de Tommy hay por noche
+  ITEMS: [
+    ["dulce", "Un dulce de Tommy"], ["dibujo", "Un dibujo de Tommy"],
+    ["foto", "Una foto de la familia"], ["llavero", "El llavero de Tommy"],
+  ],
+  reset(g, i) {
+    this.on = i >= 1; this.night = i; g.sanity = 100; this.t = 0;
+    this.nextWhisper = 20 + Math.random() * 15; this.nextSee = 30 + Math.random() * 20; this.nextFake = 45 + Math.random() * 25;
+    this.bark = { 60: false, 30: false, 12: false };
+    if (!this.on) return;
+    for (let k = 0; k < (this.COUNT[i] || 0); k++) {
+      const [v, name] = this.ITEMS[(k + Math.floor(Math.random() * 4)) % 4];
+      TDLevel.props.push({ x: TDLevel.start.x, y: TDLevel.start.y, tile: TDLevel.tileAtPx(TDLevel.start.x, TDLevel.start.y), kind: "consuelo", lit: false, variant: v, name });
+    }
+  },
+  add(g, n, msg) {
+    g.sanity = Math.min(100, g.sanity + n);
+    try { Sound.chime(); } catch (e) {}
+    if (msg) g.hint(`${msg}. Cordura +${n}`, 4);
+  },
+  _safe(g) {
+    const p = g.player;
+    return TDLevel.props.some((q) => q.lit && Math.hypot(p.x - q.x, p.y - q.y) < (q.safe || 150)) ||
+      TDLevel.generators.some((q) => q.active && Math.hypot(p.x - q.x, p.y - q.y) < q.radius);
+  },
+  update(g, dt) {
+    if (!this.on || g.state !== "playing") return;
+    const p = g.player;
+    if (TDLevel.room) { g.sanity = Math.min(100, g.sanity + 0.4 * dt); return; }
+    this.t += dt;
+    const f = this.FACTOR[this.night] || 1;
+    const llo = (typeof TDEntities !== "undefined" && TDEntities.llorona && TDEntities.llorona.state !== "gone") ? TDEntities.llorona : null;
+    let d = p.flashlight && p.battery > 0 ? 0.18 : 0.5;
+    d += 2.2 * (g.proximity || 0);
+    if (llo && Math.hypot(llo.x - p.x, llo.y - p.y) < 500) d += 1.0;
+    if (g.threatState() === "chase") d += 0.8;
+    if (this._safe(g)) g.sanity = Math.min(100, g.sanity + 2.2 * dt);
+    else g.sanity = Math.max(0, g.sanity - d * f * dt);
+    const s = g.sanity;
+    // Frases de Alex al cruzar ciertos umbrales
+    if (s < 60 && !this.bark[60]) { this.bark[60] = true; g.say("Estoy oyendo cosas... no es real.", 3.5, null); }
+    if (s < 30 && !this.bark[30]) { this.bark[30] = true; g.say("Siento que me voy a quebrar. Necesito algo de Tommy.", 4, null); }
+    if (s < 12 && !this.bark[12]) { this.bark[12] = true; g.hint("¡Casi pierdes la cabeza! Busca algo de Tommy o una luz", 5); }
+    const pan = () => Math.random() * 2 - 1;
+    // Susurros al azar
+    if (s < 70 && (this.nextWhisper -= dt) <= 0) {
+      this.nextWhisper = 8 + (s / 70) * 28 + Math.random() * 10;
+      const b = Sound.clips["whisper" + (1 + Math.floor(Math.random() * 3))];
+      if (b && Sound.started) {
+        const c = Sound.ctx, src = c.createBufferSource(), gn = c.createGain(); src.buffer = b; gn.gain.value = 0.22 + (1 - s / 70) * 0.35;
+        src.connect(gn); Sound._pan(pan(), gn); src.start();
+      }
+    }
+    // Figuras en el borde de la vista
+    if (s < 55 && (this.nextSee -= dt) <= 0) {
+      this.nextSee = 10 + (s / 55) * 30 + Math.random() * 10;
+      for (let k = 0; k < 10; k++) {
+        const a = Math.random() * 6.2832, dist = 260 + Math.random() * 120;
+        const x = p.x + Math.cos(a) * dist, y = p.y + Math.sin(a) * dist;
+        if (TDLevel.circleHitsWall(x, y, 14)) continue;
+        g.appear(x, y, 1.4); g.flickerLight(0.5); g.static = Math.min(95, g.static + 5); try { Sound.glitchBurst(0.1); } catch (e) {}
+        break;
+      }
+    }
+    // Sonidos falsos: pasos detras de ti, la voz de Tommy
+    if (s < 40 && (this.nextFake -= dt) <= 0) {
+      this.nextFake = 12 + (s / 40) * 35 + Math.random() * 12;
+      if (Math.random() < 0.5) { const q = pan(); for (let k = 0; k < 4; k++) setTimeout(() => { try { Sound.slenderStep(q, 0.45); } catch (e) {} }, k * 420); }
+      else Sound.playFx("n2_tommy", pan(), 0.5);
+    }
+  },
+  // Pantalla: bordes oscuros y violetas, y ruido de imagen con poca cordura
+  draw(ctx, g) {
+    if (!this.on || TDLevel.room) return;
+    const s = g.sanity; if (s >= 70) return;
+    const k = (70 - s) / 70, W = g.W, H = g.H;
+    const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.3, W / 2, H / 2, H * 0.85);
+    vg.addColorStop(0, "rgba(40,10,60,0)"); vg.addColorStop(1, `rgba(30,8,50,${0.55 * k})`);
+    ctx.fillStyle = vg; ctx.fillRect(0, 0, W, H);
+    if (s < 35 && Math.random() < 0.25) {
+      ctx.fillStyle = `rgba(200,200,255,${0.03 + 0.05 * k})`;
+      for (let n = 0; n < 3; n++) ctx.fillRect(0, Math.random() * H, W, 1 + Math.random() * 3);
+    }
+  },
+};
 // Alex habla solo: cansancio, pila, miedo, animales. Frases cortas, con espera entre una y otra.
 const TDBark = {
   LINES: {
@@ -253,6 +342,7 @@ const TDWorld = {
     piedra_tommy: { hold: 2.6, label: "Rompiendo la piedra", noisy: true },
     brasero: { hold: 1.6, label: "Encendiendo el brasero", noisy: true, lit: true, safe: 200 },
     ruiz: { hold: 0.25, label: "Hablando con Ruiz" },
+    consuelo: { hold: 0.5, label: "Tomando algo de Tommy", sanity: 25 },
     gorra: { hold: 0.8, label: "Descolgando la gorra" },
   },
   count(kind, doneOnly = true) {
@@ -266,6 +356,7 @@ const TDWorld = {
     this.drops = []; this.embers = []; this.motes = []; this.flies = []; this.blobs = [];
     this.timers = {}; this.pulseT = 0; this.burning = new Set(); this.burnList = []; this.inside = 0; this._rainIn = -1;
     TDBark.reset();
+    TDSanity.reset(g, i);
     for (const pr of TDLevel.props) if (pr.kind.startsWith("pieza_") && TDPieces.has(pr.kind.slice(6))) pr.done = true;   // ya la tienes
     this._placePieces();
     if (i === 3) TDBark.later("rain", 16);
@@ -294,7 +385,7 @@ const TDWorld = {
   // Solo cae en casillas abiertas a las que se puede llegar desde el inicio, lejos del inicio, de la salida y de otros objetos.
   _placePieces() {
     const L = TDLevel, T = L.TILE;
-    const pcs = L.props.filter((q) => q.kind.startsWith("pieza_") && !q.done);
+    const pcs = L.props.filter((q) => (q.kind.startsWith("pieza_") || q.kind === "consuelo") && !q.done);
     if (!pcs.length || !L.grid || !L.start) return;
     const sc = Math.floor(L.start.x / T), sr = Math.floor(L.start.y / T);
     const seen = new Uint8Array(L.rows * L.cols), reach = [], st = [[sc, sr]];
@@ -336,6 +427,7 @@ const TDWorld = {
   update(g, dt) {
     const p = this.prof;
     this.t += dt;
+    TDSanity.update(g, dt);
     if (this.flash > 0) this.flash -= dt * 1.6;
     if (this.thunderIn >= 0 && (this.thunderIn -= dt) < 0) { this.thunderIn = -1; Sound.thunder(p && p.rain >= 1 ? 0.8 : 0.45); TDBark.later("thunder", 1.2); }
     const pl = g.player, W = g.W, H = g.H;
@@ -451,6 +543,7 @@ const TDWorld = {
 
   // Encima de la oscuridad: relampagos y el latido rojo del corazon
   drawOver(ctx, g) {
+    TDSanity.draw(ctx, g);
     const n = TDPieces.count();
     if (n > 0 && g.state === "playing") {
       ctx.save(); ctx.font = "14px Georgia, serif"; ctx.textAlign = "right";
@@ -597,6 +690,19 @@ const TDWorld = {
       ctx.strokeStyle = "#3a2e22"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x - 14, y - 40); ctx.lineTo(x + 14, y - 40); ctx.stroke();
       ctx.fillStyle = "#3d5a8a"; ctx.beginPath(); ctx.ellipse(x + sw * 0.4, y - 30, 9, 7, 0, Math.PI, 0); ctx.fill();
       ctx.fillStyle = "#2c4268"; ctx.fillRect(x - 11 + sw * 0.4, y - 30, 14, 3);
+    } else if (pr.kind === "consuelo") {
+      // Algo de Tommy: brilla suave, azul claro (distinto de las piezas doradas)
+      if (done) { ctx.restore(); return; }
+      const k = 0.6 + 0.4 * Math.sin(t * 2.6 + x * 0.04), v = pr.variant;
+      ctx.globalCompositeOperation = "lighter";
+      const gr = ctx.createRadialGradient(x, y - 6, 2, x, y - 6, 52);
+      gr.addColorStop(0, `rgba(170,215,255,${0.45 * k})`); gr.addColorStop(1, "rgba(170,215,255,0)");
+      ctx.fillStyle = gr; ctx.fillRect(x - 52, y - 58, 104, 104);
+      ctx.globalCompositeOperation = "source-over";
+      if (v === "dulce") { ctx.fillStyle = "#e0486a"; ctx.beginPath(); ctx.ellipse(x, y - 6, 7, 5, 0, 0, 6.2832); ctx.fill(); ctx.fillStyle = "#f0d0d8"; ctx.fillRect(x - 12, y - 8, 5, 4); ctx.fillRect(x + 7, y - 8, 5, 4); }
+      else if (v === "dibujo") { ctx.fillStyle = "#e8e2cf"; ctx.fillRect(x - 9, y - 14, 18, 14); ctx.strokeStyle = "#d05a3a"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x - 6, y - 4); ctx.lineTo(x - 1, y - 11); ctx.lineTo(x + 4, y - 5); ctx.lineTo(x + 7, y - 9); ctx.stroke(); }
+      else if (v === "foto") { ctx.fillStyle = "#d9d4c4"; ctx.fillRect(x - 9, y - 14, 18, 14); ctx.fillStyle = "#6a7a8a"; ctx.fillRect(x - 7, y - 12, 14, 8); ctx.fillStyle = "#2a2a2a"; ctx.fillRect(x - 3, y - 10, 2, 4); ctx.fillRect(x + 1, y - 10, 2, 4); }
+      else { ctx.strokeStyle = "#c9c9d6"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y - 12, 4, 0, 6.2832); ctx.stroke(); ctx.fillStyle = "#c9c9d6"; ctx.fillRect(x - 1, y - 8, 2, 8); ctx.fillStyle = "#4a8ad0"; ctx.fillRect(x - 5, y - 2, 10, 5); }
     } else if (pr.kind === "caja") {
       ctx.fillStyle = "#3b3f45"; ctx.fillRect(x - 5, y - 4, 10, 22);
       ctx.fillStyle = "#5d636b"; ctx.fillRect(x - 17, y - 34, 34, 34);
@@ -685,7 +791,9 @@ const TDWorld = {
     if (target.prog >= cfg.hold) {
       target.done = true; target.prog = 0;
       this.restore(target);
-      if (cfg.piece) TDPieces.take(g, target); else Story.onProp(g, target);
+      if (cfg.piece) TDPieces.take(g, target);
+      else if (cfg.sanity) TDSanity.add(g, cfg.sanity, target.name || "Algo de Tommy");
+      else Story.onProp(g, target);
     }
   },
 };
